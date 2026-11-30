@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#fff9f2" />
+  <meta name="description" content="猫の目線で世界をのぞこう。猫POV動画を探せるギャラリー。" />
+  <title>CAT POV | 猫の目線で世界をのぞこう</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script src="./script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="CAT POV トップ"><span class="brand-mark" aria-hidden="true">🐾</span><span>CAT <b>POV</b><small>猫の目線で世界をのぞこう</small></span></a>
+      <span class="header-caption">猫目線の動画ライブラリー</span>
+    </div>
+  </header>
+  <main class="container">
+    <section class="hero" aria-labelledby="page-title"><div><p class="eyebrow">A CAT'S EYE VIEW</p><h1 id="page-title">猫になったら、<br><em>世界はどう見える？</em></h1><p class="hero-desc">小さな冒険も、いつもの散歩も。猫の視点で撮られた動画を集めました。</p><a class="hero-link" href="#gallery">動画を探す <span aria-hidden="true">↘</span></a></div><div class="hero-deco" aria-hidden="true"><span class="hero-cat">🐈</span><span class="deco-orbit">✦ &nbsp; POV &nbsp; ✦</span></div></section>
+    <section id="gallery" class="gallery-section" aria-labelledby="gallery-title">
+      <div class="section-heading"><div><p class="eyebrow">EXPLORE</p><h2 id="gallery-title">動画を探す</h2></div><span id="result-count" class="result-count" aria-live="polite">読み込み中…</span></div>
+      <div class="controls"><label class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><span class="sr-only">動画を検索</span><input id="search" type="search" placeholder="タイトル・タグで検索" autocomplete="off" /></label><div id="categories" class="category-list" role="group" aria-label="カテゴリー"></div></div>
+      <div id="status" class="status" role="status" aria-live="polite">動画を読み込んでいます…</div>
+      <div id="video-grid" class="video-grid"></div>
+    </section>
+  </main>
+  <footer class="footer"><div class="container">CAT POV <span>© <span id="year"></span> · 動画の権利は各投稿者に帰属します</span></div></footer>
+  <div id="player-modal" class="modal" hidden><div class="modal-backdrop" data-close="true"></div><div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-top"><div><p class="eyebrow">WATCH</p><h2 id="modal-title">動画を再生</h2></div><button id="close-modal" type="button" class="close-button" aria-label="閉じる">×</button></div><div id="player-content" class="player-content"></div><p id="modal-description" class="modal-desc"></p><a id="original-link" class="original-link" href="#" target="_blank" rel="noopener noreferrer">元のサイトで見る ↗</a></div></div>
+</body>
+</html>
