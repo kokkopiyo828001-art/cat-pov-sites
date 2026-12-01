@@ -36,6 +36,39 @@ function element(tag, className, text) {
   return el;
 }
 
+// videos.json の thumbnail（任意）は従来どおり HTTPS の画像URLのみ使う
+function safeImageUrl(value) {
+  return typeof value === 'string' && /^https:\/\//i.test(value.trim()) ? value.trim() : '';
+}
+
+function thumbFallback(platform) {
+  const fallback = element('div', 'thumb-fallback', '🐈');
+  fallback.append(element('span', 'thumb-platform', platform));
+  return fallback;
+}
+
+function thumbImage(src, platform) {
+  const img = element('img');
+  img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+  if (platform === 'TikTok') img.referrerPolicy = 'no-referrer';
+  img.addEventListener('error', () => img.replaceWith(thumbFallback(platform)), { once: true });
+  img.src = src;
+  return img;
+}
+
+// TikTok公式oEmbed（APIキー不要・CORS許可）。同じURLは1回だけ問い合わせる
+const tiktokThumbCache = new Map();
+function tiktokThumbnail(url) {
+  if (!tiktokThumbCache.has(url)) {
+    const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(8000) : undefined;
+    tiktokThumbCache.set(url, fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`, { signal })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => (typeof data?.thumbnail_url === 'string' && /^https:\/\//i.test(data.thumbnail_url) ? data.thumbnail_url : ''))
+      .catch(() => ''));
+  }
+  return tiktokThumbCache.get(url);
+}
+
 function renderCategories() {
   const values = ['すべて', ...new Set(state.videos.map(v => v.category))];
   categories.replaceChildren();
@@ -61,12 +94,16 @@ function renderVideos() {
     const thumb = element('button', 'video-thumb');
     thumb.type = 'button'; thumb.setAttribute('aria-label', `${v.title}を再生`);
     const info = videoInfo(v.url);
-    const thumbnail = v.thumbnail || (info.platform === 'YouTube' ? `https://i.ytimg.com/vi/${info.id}/hqdefault.jpg` : '');
-    if (thumbnail && /^https:\/\//i.test(thumbnail)) {
-      const img = element('img'); img.src = thumbnail; img.alt = ''; img.loading = 'lazy';
-      img.addEventListener('error', () => img.replaceWith(element('div', 'thumb-fallback', '🐈')));
-      thumb.append(img);
-    } else thumb.append(element('div', 'thumb-fallback', '🐈'));
+    const thumbnail = safeImageUrl(v.thumbnail) || (info.platform === 'YouTube' ? `https://i.ytimg.com/vi/${info.id}/hqdefault.jpg` : '');
+    if (thumbnail) thumb.append(thumbImage(thumbnail, info.platform));
+    else {
+      thumb.append(thumbFallback(info.platform));
+      // TikTokは公式oEmbedがサムネイルURLを返した場合だけ差し替える（返らなければ代替画像のまま）
+      if (info.platform === 'TikTok') tiktokThumbnail(v.url).then(src => {
+        const fallback = thumb.querySelector('.thumb-fallback');
+        if (src && fallback) fallback.replaceWith(thumbImage(src, info.platform));
+      });
+    }
     thumb.append(element('span', 'play-symbol', '▶'));
     thumb.addEventListener('click', () => openPlayer(v));
     const body = element('div', 'video-body');
