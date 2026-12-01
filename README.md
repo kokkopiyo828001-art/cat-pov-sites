@@ -49,5 +49,41 @@ Pythonがインストール済みなら、このフォルダでターミナル�
 - YouTubeまたはTikTokが埋め込みを拒否している動画は、元サイトへのリンクから視聴してください。
 - 例として入れた2本は公開検索で見つかった動画です。公開前に内容・埋め込み可否・リンク切れをご確認ください。
 
+## Museの動画をまとめて取り込む
+
+Museが出力したJSON（`id` `title` `url` `category` `description` `tags` の配列）を、既存の動画を壊さずに追加するためのツールです。
+
+### いちばん簡単な手順（Claude Codeに任せる）
+1. MuseのJSONファイルを `muse/inbox/` フォルダに保存する（例：`muse/inbox/muse-2026-12-05.json`）。
+2. Claude Codeに「Museの新しい動画を取り込んで」と伝える。
+3. Claude Codeがプレビュー結果（新規・重複・要確認・除外の件数と一覧）を報告する。この時点では `videos.json` もGitHubも変わりません。
+4. 内容を確認し、問題なければ「取り込みを承認します」と伝える。
+5. Claude Codeが新規動画だけを追加し、動作確認後にGitHubへ反映します。
+
+### 自分でコマンドを実行する場合
+リポジトリのフォルダでターミナルを開き、次を実行します。
+
+```
+python tools/muse_import.py preview muse/inbox/ファイル名.json   ← 確認だけ（何も変更しない）
+python tools/muse_import.py apply   muse/inbox/ファイル名.json   ← 新規動画だけを追加
+python tools/muse_import.py check                                ← 今の videos.json を点検
+```
+
+### 分類の意味
+| 分類 | 内容 | 扱い |
+|---|---|---|
+| A 新規 | 既存にない動画 | `apply` で追加される（これだけが追加対象） |
+| B 重複 | 既存と同じ動画 | 追加しない。タグや説明文の違いは報告だけで、既存を書き換えない |
+| C 要確認 | 形式やタグの誤り、動画を特定できないURL、同じURLでタイトル・カテゴリーが違う など | 追加しない。直してから取り込み直す |
+| D 除外 | `muse/excluded-videos.json` に記録した削除済みの動画 | 追加しない |
+
+- 同じ動画かどうかは、IDではなく **動画URLから取り出した動画ID** で判定します（YouTubeの通常URL・短縮URL・Shorts、TikTokの余分なパラメーター付きURLも同じ動画と判定）。TikTokの短縮URL（`vm.tiktok.com`）などは同一性を判断できないため「要確認」になります。
+- 新しい動画には、これまで使ったことのないIDを自動で付けます（削除済みの動画のIDや、過去に取り込んだIDは再利用しません）。MuseのIDは使いません。
+- 追加前に `muse/backups/` へバックアップを保存し、取り込みの記録を `muse/import-log.json` に残します。
+- 同じJSONを何度取り込んでも、二重に登録されません。
+- 動画を一覧から削除したときは、再登録を防ぐため `muse/excluded-videos.json` に記録してください。
+- `muse/tagging-rules.md` を置くと、推奨タグとの照合が必要なことをプレビューに表示します。タグが映像と合っているかは、ツールでは判断できないため人間が確認します。
+- `muse/inbox/` のJSONとバックアップはGitHubに公開されません（`.gitignore` で除外）。
+
 ## 別AIに依頼する文例
 「猫の視点に近い動画を集め、`videos.json` に追加できるJSON配列として出力してください。各動画に `id`（重複なしの数字）, `title`, `url`, `category`, `description`, `tags` を付けてください。公開されている本物の動画URLのみを使用し、架空のURLを作らないでください。動画URLと内容の一致を確認してください。JSON以外の文章を付けないでください。」

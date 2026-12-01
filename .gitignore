@@ -1,0 +1,4 @@
+# Museから受け取ったJSONとバックアップはGitHubに公開しない
+muse/inbox/*.json
+muse/backups/
+__pycache__/
