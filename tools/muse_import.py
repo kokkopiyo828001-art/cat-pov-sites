@@ -125,8 +125,62 @@ def norm_tag(tag):
     return unicodedata.normalize('NFKC', tag).strip().casefold()
 
 
-def check_tags(video, known_tags):
-    """(errors, warnings, human) を返す。errors があると要確認(C)。"""
+def load_rules():
+    """muse/tagging-rules.md からカテゴリー・推奨タグ・統一表記・使わないタグを読み取る。無ければ None。"""
+    if not TAG_RULES.exists():
+        return None
+    try:
+        text = TAG_RULES.read_text(encoding='utf-8-sig')
+    except UnicodeDecodeError:
+        raise StopImport('muse/tagging-rules.md がUTF-8ではありません')
+    sections, current = {}, None
+    for line in text.splitlines():
+        m = re.match(r'^##\s+(\d+)\.', line)
+        if m:
+            current = m.group(1)
+            sections[current] = []
+        elif line.startswith('## '):
+            current = None
+        elif current is not None:
+            sections[current].append(line.strip())
+    categories = [m.group(1).strip() for line in sections.get('0', []) for m in [re.match(r'^-\s*\*\*(.+?)\*\*\s*[：:]', line)] if m]
+    recommended = [t.strip() for line in sections.get('2', []) if line and line[0] not in '#（(' for t in line.split('／') if t.strip()]
+    forbidden, in_block = [], False
+    for line in sections.get('1', []):
+        if line.startswith('###'):
+            in_block = '使わないタグ' in line
+        elif in_block:
+            forbidden += re.findall(r'「(.+?)」', line)
+    variants, discouraged = {}, set()
+    for line in sections.get('3', []):
+        cells = [c.strip() for c in line.strip('|').split('|')] if line.startswith('|') else []
+        if len(cells) != 2 or set(cells[0]) <= set('-: ') or '旧表記' in cells[0]:
+            continue
+        for old in (t.strip() for t in cells[0].split('／') if t.strip()):
+            if cells[1].startswith(('（', '(')):
+                discouraged.add(norm_tag(old))
+            elif norm_tag(old) != norm_tag(cells[1]):
+                variants[norm_tag(old)] = cells[1]
+    if not categories or not recommended:
+        raise StopImport('muse/tagging-rules.md からカテゴリーまたは推奨タグを読み取れませんでした（見出し「## 0.」「## 2.」の形式を確認してください）')
+    return {
+        'categories': categories, 'recommended': {norm_tag(t): t for t in recommended},
+        'forbidden': {norm_tag(t) for t in forbidden if t not in categories} - set(variants),
+        'variants': variants, 'discouraged': discouraged,
+        'collar_rule': '首輪に装着' in text,
+    }
+
+
+def rules_summary(rules):
+    if rules is None:
+        return '[!] muse/tagging-rules.md がありません。推奨タグとの整合性は人間の確認が必要です。'
+    return (f'タグ付けルール: muse/tagging-rules.md を読み込みました（カテゴリー {"・".join(rules["categories"])}／'
+            f'推奨タグ {len(rules["recommended"])}個／統一表記 {len(rules["variants"])}件／'
+            f'使わないタグ {len(rules["forbidden"] | rules["discouraged"])}語）')
+
+
+def check_tags(video, known_tags, rules=None):
+    """(errors, warnings, human) を返す。errors があると要確認(C)。rules があれば tagging-rules.md で検証する。"""
     errors, warnings, human = [], [], []
     tags = video.get('tags')
     if not isinstance(tags, list):
@@ -146,9 +200,21 @@ def check_tags(video, known_tags):
             warnings.append(f'表記ゆれの可能性（空白・全角半角）: 「{t}」')
         if t.strip() and not JAPANESE.search(t):
             warnings.append(f'日本語以外のタグ: 「{t}」')
-        known = known_tags.get(norm_tag(t))
+        n = norm_tag(t)
+        if rules is not None:
+            if n in rules['variants']:
+                errors.append(f'表記ゆれ（tagging-rules.md）: 「{t}」は「{rules["variants"][n]}」に統一')
+                continue
+            if n in rules['forbidden'] or n in rules['discouraged']:
+                errors.append(f'使わないタグ（tagging-rules.md）: 「{t}」')
+                continue
+            known = rules['recommended'].get(n) or known_tags.get(n)
+        else:
+            known = known_tags.get(n)
         if known and known != t:
             warnings.append(f'既存タグと表記が異なります: 「{t}」→ 既存は「{known}」')
+        elif rules is not None and t.strip() and n not in rules['recommended']:
+            human.append(f'推奨タグ一覧にないタグ: 「{t}」（新しいタグを追加する基準を満たすか人間が確認）')
         elif not known and t.strip():
             human.append(f'既存にない新しいタグ: 「{t}」（推奨タグか人間が確認）')
     category = video.get('category')
@@ -158,6 +224,8 @@ def check_tags(video, known_tags):
         warnings.append(f'タグが{len(tags)}個です（原則3〜5個）')
     elif len(tags) < 3:
         human.append(f'タグが{len(tags)}個です（根拠が乏しい場合は少なくてもよい）')
+    if rules is not None and rules['collar_rule'] and any(norm_tag(t) == norm_tag('首輪カメラ') for t in tags):
+        human.append('「首輪カメラ」: 首輪に装着していることがタイトル・説明文・映像で確認できるか')
     return errors, warnings, human
 
 
@@ -206,6 +274,7 @@ def build_context():
     return {
         'videos': videos, 'text': original_text, 'existing': existing, 'excluded': excluded_keys,
         'problems': problems, 'known_tags': known_tags, 'next_id': max(used_ids, default=0) + 1, 'log': log,
+        'rules': load_rules(),
     }
 
 
@@ -252,7 +321,10 @@ def classify(items, ctx):
                 entry['notes'] = notes
                 result['B'].append(entry)
             continue
-        tag_errors, tag_warnings, tag_human = check_tags(item, ctx['known_tags'])
+        rules = ctx['rules']
+        if rules is not None and isinstance(item.get('category'), str) and item['category'].strip() and item['category'].strip() not in rules['categories']:
+            reasons.append(f'カテゴリー「{item["category"]}」は tagging-rules.md の定義（{"・".join(rules["categories"])}）にありません')
+        tag_errors, tag_warnings, tag_human = check_tags(item, ctx['known_tags'], rules)
         if reasons or tag_errors:
             entry['reasons'] = reasons + tag_errors
             result['C'].append(entry)
@@ -297,8 +369,7 @@ def print_report(ctx, items, result, source):
         print('\n[!] 現在の videos.json の注意点')
         for p in ctx['problems']:
             print(f'  - {p}')
-    if not TAG_RULES.exists():
-        print('\n[!] muse/tagging-rules.md がありません。推奨タグとの整合性は人間の確認が必要です。')
+    print('\n' + rules_summary(ctx['rules']))
     sections = [('A', '新規追加候補（apply で追加されるのはこれだけ）'), ('C', '要確認（自動では追加しません）'), ('D', '除外（追加しません）'), ('B', '既存と重複（追加しません）')]
     for code, title in sections:
         if not result[code]:
@@ -385,6 +456,7 @@ def cmd_apply(args):
 def cmd_check(args):
     ctx = build_context()
     print(f'videos.json: {len(ctx["videos"])}件 / 次に発行するID: {ctx["next_id"]}')
+    print(rules_summary(ctx['rules']))
     if ctx['problems']:
         print('[!] 注意点:')
         for p in ctx['problems']:
