@@ -17,12 +17,35 @@
     </div>
   </header>
   <main class="container">
-    <section class="hero" aria-labelledby="page-title"><div><p class="eyebrow">A CAT'S EYE VIEW</p><h1 id="page-title">猫になったら、<br><em>世界はどう見える？</em></h1><p class="hero-desc">小さな冒険も、いつもの散歩も。猫の視点で撮られた動画を集めました。</p><a class="hero-link" href="#gallery">動画を探す <span aria-hidden="true">↘</span></a></div><div class="hero-deco" aria-hidden="true"><span class="hero-cat">🐈</span><span class="deco-orbit">✦ &nbsp; POV &nbsp; ✦</span></div></section>
-    <section id="gallery" class="gallery-section" aria-labelledby="gallery-title">
-      <div class="section-heading"><div><p class="eyebrow">EXPLORE</p><h2 id="gallery-title">動画を探す</h2></div><span id="result-count" class="result-count" aria-live="polite">読み込み中…</span></div>
-      <div class="controls"><label class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><span class="sr-only">動画を検索</span><input id="search" type="search" placeholder="タイトル・タグで検索" autocomplete="off" /></label><div id="categories" class="category-list" role="group" aria-label="カテゴリー"></div></div>
-      <div id="status" class="status" role="status" aria-live="polite">動画を読み込んでいます…</div>
-      <div id="video-grid" class="video-grid"></div>
+    <div class="toolbar">
+      <label class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><span class="sr-only">動画を検索</span><input id="search" type="search" placeholder="タイトル・説明・タグで検索" autocomplete="off" enterkeyhint="search" /></label>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite">動画を読み込んでいます…</div>
+
+    <!-- C：カテゴリー探索型（トップ） -->
+    <section id="top-view" class="view" aria-labelledby="top-title">
+      <h1 id="top-title" class="sr-only" tabindex="-1">カテゴリーから探す</h1>
+      <div class="view-tools top-tools">
+        <div class="segmented" role="group" aria-label="表示切り替え"><button id="mode-all" type="button" aria-pressed="true">カテゴリーから探す</button><button id="mode-fav" type="button" aria-pressed="false">★ お気に入り</button></div>
+        <span id="total-count" class="result-count"></span>
+      </div>
+      <p id="top-note" class="note" role="status" hidden></p>
+      <div id="sections"></div>
+      <p class="history-tools"><button id="reset-history" type="button" class="text-button">カテゴリー閲覧履歴をリセット</button></p>
+    </section>
+
+    <!-- B：詳細リスト型（すべて見る・カテゴリー選択・検索） -->
+    <section id="list-view" class="view" aria-labelledby="list-title" hidden>
+      <button id="back-top" type="button" class="back-button">← トップへ戻る</button>
+      <div class="view-head"><h1 id="list-title" class="view-title" tabindex="-1">すべての動画</h1><span id="result-count" class="result-count" aria-live="polite"></span></div>
+      <div class="filters">
+        <div class="filter-row"><span class="filter-label" id="category-label">カテゴリー</span><div id="categories" class="category-list" role="group" aria-labelledby="category-label"></div></div>
+        <div class="filter-row"><span class="filter-label" id="platform-label">プラットフォーム</span><div id="platforms" class="segmented" role="group" aria-labelledby="platform-label"></div></div>
+        <div class="filter-row filter-summary"><p id="active-filters" class="active-filters"></p><button id="clear-filters" type="button" class="text-button">条件をリセット</button></div>
+      </div>
+      <div id="list-empty" class="status" role="status" hidden><p id="list-empty-text"></p><button id="list-empty-clear" type="button" class="see-all">絞り込みを解除</button></div>
+      <ol id="video-list" class="video-list"></ol>
+      <button id="more" type="button" class="see-all more-button" hidden></button>
     </section>
   </main>
   <footer class="footer"><div class="container">CAT POV <span>© <span id="year"></span> · 動画の権利は各投稿者に帰属します</span></div></footer>
