@@ -6,7 +6,8 @@ const state = {
   videos: [], byCategory: new Map(), categories: [], platforms: [],
   view: 'top', topMode: 'all', order: [],           // トップ表示
   query: '', category: ALL, platform: ALL,          // 詳細リストの条件
-  results: [], shown: 0
+  results: [], shown: 0,
+  discover: []                                      // 今日の発見に表示中の動画
 };
 const $ = (selector) => document.querySelector(selector);
 const status = $('#status');
@@ -254,11 +255,105 @@ function renderCategoryBar() {
   }));
 }
 
-function videoCard(v) {
+function videoCard(v, { withCategory = false } = {}) {
   const card = button('video-card', null, () => openPlayer(v));
-  card.setAttribute('aria-label', `${v.title}（${v.platform}）を再生`);
-  card.append(buildThumb(v), element('span', 'video-title', v.title), element('span', 'video-platform', v.platform));
+  card.setAttribute('aria-label', `${v.title}（${withCategory ? `${v.category}・` : ''}${v.platform}）を再生`);
+  const meta = element('span', 'video-platform');
+  if (withCategory) meta.append(element('span', 'video-tag', v.category), ' ');
+  meta.append(v.platform);
+  card.append(buildThumb(v), element('span', 'video-title', v.title), meta);
   return card;
+}
+
+/* ---------- 今日の発見（日付を種にした疑似乱数で4本を選出。外部APIなし） ---------- */
+const DISCOVER_COUNT = 4;
+
+function hashString(text) { // FNV-1a
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+function seededRandom(seed) { // mulberry32
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleWith(list, random) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const localDateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const videoKey = (v) => (v.info.id ? `${v.platform}:${v.info.id}` : v.url);
+
+// カテゴリーが重ならないことを優先し、各カテゴリーの中では避けたい動画（前日・直前の表示）を後回しにして選ぶ。
+// カテゴリーの順番は動画数に関係なくランダムなので、動画の多いカテゴリーが優遇されない
+function pickDiscover(random, avoidTiers = []) {
+  const avoidSets = avoidTiers.map(list => new Set(list.map(videoKey)));
+  const tierOf = (v) => { const i = avoidSets.findIndex(s => s.has(videoKey(v))); return i < 0 ? 0 : i + 1; };
+  const pool = [...state.videos].sort((a, b) => (videoKey(a) < videoKey(b) ? -1 : 1)); // 登録順に左右されない安定した並び
+  const catOrder = new Map(shuffleWith([...new Set(pool.map(v => v.category))].sort(), random).map((c, i) => [c, i]));
+  const tiers = new Map(pool.map(v => [v, tierOf(v)]));
+  const byCategory = new Map();
+  for (const v of shuffleWith(pool, random)) {
+    if (!byCategory.has(v.category)) byCategory.set(v.category, []);
+    byCategory.get(v.category).push(v);
+  }
+  for (const list of byCategory.values()) list.sort((a, b) => tiers.get(a) - tiers.get(b)); // カテゴリー内では避けたい動画を後ろへ
+  const picked = [];
+  // 1周ごとに各カテゴリーから1本ずつ（＝まずカテゴリーを重ねない）。避けたい動画しか残っていないカテゴリーは後回し
+  while (picked.length < DISCOVER_COUNT) {
+    const cats = [...byCategory.keys()].filter(c => byCategory.get(c).length)
+      .sort((a, b) => (tiers.get(byCategory.get(a)[0]) - tiers.get(byCategory.get(b)[0])) || (catOrder.get(a) - catOrder.get(b)));
+    if (!cats.length) break;
+    for (const c of cats) {
+      if (picked.length >= DISCOVER_COUNT) break;
+      picked.push(byCategory.get(c).shift());
+    }
+  }
+  return picked;
+}
+
+// その日の4本。前日に表示された4本（と前日の候補）はできるだけ避ける
+function dailyDiscover(date = new Date()) {
+  const day = (offset) => { const d = new Date(date); d.setDate(d.getDate() + offset); return seededRandom(hashString(`catpov:${localDateKey(d)}`)); };
+  const base = (offset) => pickDiscover(day(offset));
+  const yesterdayBase = base(-1);
+  const yesterdayShown = pickDiscover(day(-1), [base(-2)]);
+  const yesterdayKeys = new Set(yesterdayShown.map(videoKey));
+  return pickDiscover(day(0), [yesterdayBase.filter(v => !yesterdayKeys.has(videoKey(v))), yesterdayShown]);
+}
+
+function renderDiscover() {
+  const list = state.discover;
+  $('#discover').hidden = false;
+  const grid = $('#discover-grid');
+  grid.replaceChildren(...list.map(v => videoCard(v, { withCategory: true })));
+  grid.hidden = !list.length;
+  $('#discover-empty').hidden = list.length > 0;
+  const now = new Date();
+  $('#discover-date').textContent = `${now.getMonth() + 1}月${now.getDate()}日`;
+  const shuffleButton = $('#discover-shuffle');
+  shuffleButton.hidden = !list.length;
+  shuffleButton.disabled = state.videos.length <= DISCOVER_COUNT; // 候補が4本以下なら入れ替える動画がない
+}
+
+// 手動シャッフル：今表示中の動画を後回しにして再抽選（このページを開いている間だけ有効）
+function shuffleDiscover() {
+  state.discover = pickDiscover(Math.random, [state.discover]);
+  renderDiscover();
+  $('#discover-live').textContent = `新しい動画を${state.discover.length}本表示しました`;
 }
 
 function categorySection(category) {
@@ -291,6 +386,7 @@ function renderTop() {
   $('#mode-fav').setAttribute('aria-pressed', String(fav));
   $('#total-count').textContent = `全 ${state.videos.length} 本`;
   const shown = state.order.filter(c => !fav || isFavorite(c));
+  renderDiscover();
   const sections = $('#sections');
   sections.replaceChildren(...shown.map(categorySection));
   if (fav && !shown.length) {
@@ -433,6 +529,7 @@ async function init() {
     note.textContent = '閲覧履歴をリセットしました。次にトップページを開いたときの並び順に反映されます。';
     note.hidden = false;
   });
+  $('#discover-shuffle').addEventListener('click', shuffleDiscover);
   $('#back-top').addEventListener('click', backToTop);
   $('#clear-filters').addEventListener('click', clearFilters);
   $('#list-empty-clear').addEventListener('click', clearFilters);
@@ -466,6 +563,7 @@ async function init() {
     }
     state.categories = [...state.byCategory.keys()];
     state.platforms = [...new Set(state.videos.map(v => v.platform))];
+    state.discover = dailyDiscover();
     status.hidden = state.videos.length > 0;
     if (!state.videos.length) status.textContent = '動画がまだ登録されていません。videos.json に動画情報を追加してください。';
     applyRoute(readRoute());

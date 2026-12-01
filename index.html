@@ -30,6 +30,13 @@
         <span id="total-count" class="result-count"></span>
       </div>
       <p id="top-note" class="note" role="status" hidden></p>
+      <!-- 今日の発見（日替わり4本。カテゴリーの並び替え・閲覧履歴とは独立） -->
+      <section id="discover" class="discover" aria-labelledby="discover-title" hidden>
+        <div class="category-head"><h2 id="discover-title" class="category-title">今日の発見</h2><span id="discover-date" class="category-count"></span></div>
+        <div id="discover-grid" class="video-grid"></div>
+        <p id="discover-empty" class="status" hidden>紹介できる動画がまだありません。videos.json に動画が登録されると表示されます。</p>
+        <div class="discover-tools"><button id="discover-shuffle" type="button" class="see-all">別の動画を発見する</button><span id="discover-live" class="sr-only" aria-live="polite"></span></div>
+      </section>
       <div id="sections"></div>
       <p class="history-tools"><button id="reset-history" type="button" class="text-button">カテゴリー閲覧履歴をリセット</button></p>
     </section>
