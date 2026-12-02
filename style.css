@@ -444,7 +444,8 @@ body.modal-open { overflow: hidden; }
   transition: transform .15s;
 }
 .close-button:hover { transform: rotate(90deg); }
-.player-content { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 16px; background: #211c19; color: #fff; }
+/* YouTubeの埋め込みは200px×200px以上が必要。狭い画面では16:9より縦長にして高さ200pxを確保（上下に余白が出る） */
+.player-content { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; overflow: hidden; border-radius: 16px; background: #211c19; color: #fff; }
 .player-content iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .player-note { padding: 20px; text-align: center; }
 .modal-desc { margin: 14px 0 10px; font-size: 13px; color: var(--muted); }
