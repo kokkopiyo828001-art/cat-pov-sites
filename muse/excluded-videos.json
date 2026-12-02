@@ -5,5 +5,21 @@
     "url": "https://www.youtube.com/watch?v=fOtGl-nrGXI",
     "removed_on": "2026-12-01",
     "reason": "ユーザーの依頼により一覧から削除（commit bc5bc70）"
+  },
+  {
+    "former_id": 27,
+    "title": "1 Hour Relaxing Cat POV (Collar Cam) | Outdoor Cats + Country Rockabilly Music",
+    "url": "https://www.youtube.com/watch?v=mDrF-9RChY8",
+    "video_key": "YouTube:mDrF-9RChY8",
+    "removed_on": "2026-12-02",
+    "reason": "ユーザーの依頼により一覧から削除（元動画が見つからないため。YouTube公式oEmbedも404）"
+  },
+  {
+    "former_id": 31,
+    "title": "1 Hour Relaxing Cat POV (Collar Cam) | Outdoor Cats + Country Rock Music with Disco Vibes",
+    "url": "https://www.youtube.com/watch?v=0AxFfEgIQFY",
+    "video_key": "YouTube:0AxFfEgIQFY",
+    "removed_on": "2026-12-02",
+    "reason": "ユーザーの依頼により一覧から削除（元動画が見つからないため。YouTube公式oEmbedも404）"
   }
 ]
