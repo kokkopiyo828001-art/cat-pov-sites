@@ -49,5 +49,36 @@
         "title": "Cat wearing camera bullies all the neighbourhood cats"
       }
     ]
+  },
+  {
+    "date": "2026-12-02",
+    "source": "videos-daily-collection02.json",
+    "added": [
+      {
+        "id": 36,
+        "url": "https://www.youtube.com/watch?v=slLgS6xJtgI",
+        "title": "Guy Makes His Cat A Tiny Collar Camera To See What He's Up To Outside | The Dodo Cat Crazy"
+      },
+      {
+        "id": 37,
+        "url": "https://www.youtube.com/watch?v=Q6uicu2hxdM",
+        "title": "A Day In The Life With RT -- Joe The Cat"
+      },
+      {
+        "id": 38,
+        "url": "https://www.youtube.com/watch?v=r7oVApJIILU",
+        "title": "Cat POV: My Neighbors Are Also Cats 🐱"
+      },
+      {
+        "id": 39,
+        "url": "https://www.youtube.com/watch?v=lpLb1a-zKaA",
+        "title": "散歩に行く猫にカメラをつけてみたら…！"
+      },
+      {
+        "id": 40,
+        "url": "https://www.youtube.com/watch?v=1sUGCynWLZU",
+        "title": "This CAT has a CAMERA and became a VLOGGER 😂"
+      }
+    ]
   }
 ]
