@@ -32,6 +32,7 @@ IMPORT_LOG = MUSE / 'import-log.json'
 BACKUPS = MUSE / 'backups'
 TAG_RULES = MUSE / 'tagging-rules.md'
 REQUIRED = ('id', 'title', 'url', 'category', 'description', 'tags')
+UPLOADER_MAX = 100  # uploader（任意）：YouTubeのチャンネル名／TikTokのアカウント（@ユーザーID）
 YOUTUBE_HOSTS = {'youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'}
 TIKTOK_HOSTS = {'tiktok.com', 'www.tiktok.com', 'm.tiktok.com'}
 YT_ID = re.compile(r'^[A-Za-z0-9_-]{11}$')
@@ -229,6 +230,32 @@ def check_tags(video, known_tags, rules=None):
     return errors, warnings, human
 
 
+# ---------- 投稿者（uploader・任意項目） ----------
+CONTROL = re.compile(r'[\x00-\x1f\x7f]')
+
+
+def check_uploader(item, url):
+    """(値, errors, human) を返す。値が None なら投稿者未確認として登録しない。"""
+    value = item.get('uploader')
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None, [], []
+    if not isinstance(value, str):
+        return None, ['uploader が文字列ではありません'], []
+    if CONTROL.search(value):
+        return None, ['uploader に改行や制御文字が含まれています'], []
+    value = unicodedata.normalize('NFC', value.strip())
+    if len(value) > UPLOADER_MAX:
+        return None, [f'uploader が長すぎます（{len(value)}文字。{UPLOADER_MAX}文字以内）'], []
+    human = []
+    handle = re.search(r'tiktok\.com/(@[^/?#]+)', url or '')
+    if handle:
+        if not value.startswith('@'):
+            human.append(f'TikTokの投稿者「{value}」は表示名の可能性があります（ユーザーIDは @ 付き。URLでは {handle.group(1)}）')
+        elif value.casefold() != handle.group(1).casefold():
+            human.append(f'TikTokの投稿者 {value} がURLのユーザーID {handle.group(1)} と異なります')
+    return value, [], human
+
+
 # ---------- 分類 ----------
 def build_context():
     videos, original_text = load_json(VIDEOS, 'videos.json')
@@ -244,6 +271,8 @@ def build_context():
             problems.append('videos.json にオブジェクト以外の要素があります')
             continue
         ids.append(v.get('id'))
+        if 'uploader' in v and not (isinstance(v['uploader'], str) and v['uploader'].strip()):
+            problems.append(f'既存 id {v.get("id")}: uploader は空でない文字列にしてください')
         key, _, why = identify(v.get('url'))
         if not key:
             problems.append(f'既存 id {v.get("id")}: {why}')
@@ -318,6 +347,11 @@ def classify(items, ctx):
                     notes.append('説明文が既存と異なります（既存を優先し、変更しません）')
                 if item.get('tags') != old.get('tags'):
                     notes.append(f'タグ差分（自動では変更しません）: 既存 {old.get("tags")} → Muse {item.get("tags")}')
+                muse_uploader, uploader_errors, _ = check_uploader(item, item.get('url'))
+                if uploader_errors:
+                    notes.append('Museの投稿者情報が不正です（既存を優先し、変更しません）: ' + '・'.join(uploader_errors))
+                elif muse_uploader and muse_uploader != old.get('uploader'):
+                    notes.append(f'投稿者の差分（自動では変更しません）: 既存「{old.get("uploader") or "未登録"}」→ Muse「{muse_uploader}」')
                 entry['notes'] = notes
                 result['B'].append(entry)
             continue
@@ -325,6 +359,10 @@ def classify(items, ctx):
         if rules is not None and isinstance(item.get('category'), str) and item['category'].strip() and item['category'].strip() not in rules['categories']:
             reasons.append(f'カテゴリー「{item["category"]}」は tagging-rules.md の定義（{"・".join(rules["categories"])}）にありません')
         tag_errors, tag_warnings, tag_human = check_tags(item, ctx['known_tags'], rules)
+        uploader, uploader_errors, uploader_human = check_uploader(item, item.get('url'))
+        tag_errors += uploader_errors
+        tag_human += uploader_human
+        entry['uploader'] = uploader
         if reasons or tag_errors:
             entry['reasons'] = reasons + tag_errors
             result['C'].append(entry)
@@ -344,14 +382,17 @@ def classify(items, ctx):
 def new_record(entry):
     item = entry['item']
     # 既存データと同じキー順（アルファベット順）で作成
-    return {
+    record = {
         'category': item['category'].strip(),
         'description': item['description'].strip(),
         'id': entry['new_id'],
         'tags': list(item['tags']),
         'title': item['title'].strip(),
-        'url': entry['canonical'],
     }
+    if entry.get('uploader'):
+        record['uploader'] = entry['uploader']  # 確認済みの投稿者だけ（任意）
+    record['url'] = entry['canonical']
+    return record
 
 
 # ---------- 報告 ----------
@@ -384,6 +425,9 @@ def print_report(ctx, items, result, source):
                 head += f' = 既存 id {e["existing"].get("id")}'
             print(f'{head}  [{item.get("category", "?")}] {item.get("title", "(タイトルなし)")}')
             print(f'      URL: {item.get("url", "")}')
+            if code == 'A':
+                print(f'      タグ: {"・".join(item.get("tags", [])) or "（なし）"}')
+                print(f'      投稿者: {e.get("uploader") or "未確認（登録しません）"}')
             for r in e.get('reasons', []):
                 print(f'      × {r}')
             for n in e.get('notes', []):

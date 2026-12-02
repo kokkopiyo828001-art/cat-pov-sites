@@ -58,6 +58,37 @@ function setCategory(el, category) {
   return el;
 }
 
+/* ---------- 投稿者・元動画リンク ---------- */
+// 元動画リンクに使うのは videos.json のURLのみ。http(s) 以外（javascript: など）はリンクにしない
+function safeVideoUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? url : '';
+  } catch { return ''; }
+}
+
+const uploaderLabel = (v) => (v.platform === 'TikTok' ? '投稿者' : 'チャンネル');
+const watchLabel = (v) => (v.platform === 'YouTube' || v.platform === 'TikTok' ? `${v.platform}で見る` : '元のサイトで見る');
+
+// 「YouTube｜チャンネル名」。投稿者を確認できていない動画は「投稿者未確認」
+function uploaderLine(v) {
+  const line = element('span', 'video-uploader' + (v.uploader ? '' : ' is-unknown'));
+  line.title = `${v.platform}｜${v.uploader ? `${uploaderLabel(v)}：${v.uploader}` : '投稿者未確認'}`;
+  line.append(element('span', 'uploader-platform', v.platform), element('span', 'uploader-name', v.uploader || '投稿者未確認'));
+  return line;
+}
+
+function sourceLink(v) {
+  const href = safeVideoUrl(v.url);
+  if (!href) return element('span', 'source-link is-disabled', '元動画リンクなし');
+  const a = element('a', 'source-link', '元動画を見る');
+  a.href = href;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.setAttribute('aria-label', `「${v.title}」の元動画を${v.platform}で見る（新しいタブで開きます）`);
+  return a;
+}
+
 /* ---------- 閲覧履歴・お気に入り（localStorage。使えない環境ではページ表示中だけ保持） ---------- */
 const STORE_KEY = 'catpov:prefs:v1';
 const prefs = loadPrefs();
@@ -261,13 +292,15 @@ function renderCategoryBar() {
   }));
 }
 
-function videoCard(v, { withCategory = false } = {}) {
-  const card = setCategory(button('video-card', null, () => openPlayer(v)), v.category);
-  card.setAttribute('aria-label', `${v.title}（${withCategory ? `${v.category}・` : ''}${v.platform}）を再生`);
-  const meta = element('span', 'video-platform');
-  if (withCategory) meta.append(setCategory(element('span', 'video-tag', v.category), v.category), ' ');
-  meta.append(v.platform);
-  card.append(buildThumb(v), element('span', 'video-title', v.title), meta);
+// カード：再生ボタン（サムネイル・タイトル・投稿者）と、元動画リンクを別々の要素にして操作が干渉しないようにする
+function videoCard(v) {
+  const card = setCategory(element('div', 'video-card'), v.category);
+  const play = button('card-play', null, () => openPlayer(v));
+  play.setAttribute('aria-label', `${v.title}（${v.category}・${v.platform}）を再生`);
+  play.append(buildThumb(v), element('span', 'video-title', v.title), uploaderLine(v));
+  const meta = element('span', 'video-meta');
+  meta.append(setCategory(element('span', 'video-tag', v.category), v.category), sourceLink(v));
+  card.append(play, meta);
   return card;
 }
 
@@ -345,7 +378,7 @@ function renderDiscover() {
   const list = state.discover;
   $('#discover').hidden = false;
   const grid = $('#discover-grid');
-  grid.replaceChildren(...list.map(v => videoCard(v, { withCategory: true })));
+  grid.replaceChildren(...list.map(v => videoCard(v)));
   grid.hidden = !list.length;
   $('#discover-empty').hidden = list.length > 0;
   const now = new Date();
@@ -380,7 +413,7 @@ function categorySection(category) {
   const seeAll = button('see-all', `すべて見る（${list.length}）`, () => openList({ category }));
   head.append(element('h2', 'category-title', category), element('span', 'category-count', `${list.length}本`), star, seeAll);
   const grid = element('div', 'video-grid');
-  grid.append(...list.slice(0, TOP_LIMIT).map(videoCard));
+  grid.append(...list.slice(0, TOP_LIMIT).map(v => videoCard(v)));
   section.append(head, grid);
   return section;
 }
@@ -409,13 +442,15 @@ function matchVideos() {
 
 function videoRow(v) {
   const item = element('li');
-  const row = setCategory(button('video-row', null, () => openPlayer(v)), v.category);
-  row.setAttribute('aria-label', `${v.title}（${v.platform}）を再生`);
+  const row = setCategory(element('div', 'video-row'), v.category);
+  const play = button('row-play', null, () => openPlayer(v));
+  play.setAttribute('aria-label', `${v.title}（${v.platform}）を再生`);
   const body = element('span', 'row-body');
+  body.append(element('span', 'row-title', v.title), uploaderLine(v), element('span', 'row-desc', v.description));
+  play.append(buildThumb(v), body);
   const meta = element('span', 'row-meta');
-  meta.append(setCategory(element('span', 'video-tag', v.category), v.category), element('span', 'row-platform', v.platform));
-  body.append(element('span', 'row-title', v.title), element('span', 'row-desc', v.description), meta);
-  row.append(buildThumb(v), body);
+  meta.append(setCategory(element('span', 'video-tag', v.category), v.category), sourceLink(v));
+  row.append(play, meta);
   item.append(row);
   return item;
 }
@@ -471,10 +506,20 @@ function openPlayer(video) {
   markViewed(video.category); // 並び順は次にトップを開いたときに反映
   const info = videoInfo(video.url);
   $('#modal-title').textContent = video.title;
+  const uploader = $('#modal-uploader');
+  uploader.textContent = video.uploader ? `${uploaderLabel(video)}：${video.uploader}（${video.platform}）` : `投稿者未確認（${video.platform}）`;
+  uploader.classList.toggle('is-unknown', !video.uploader);
   $('#modal-description').textContent = video.description;
+  // 元動画のURL（確認・コピー用の文字）と「YouTubeで見る／TikTokで見る」リンク（既存の #original-link を利用）
+  const href = info.platform !== '不明' ? safeVideoUrl(video.url) : '';
   const original = $('#original-link');
-  original.href = video.url;
-  original.hidden = !(info.platform !== '不明');
+  original.href = href || '#';
+  original.textContent = watchLabel(video);
+  original.hidden = !href;
+  $('#source-box').hidden = !href;
+  $('#source-url').textContent = href;
+  $('#copy-url').textContent = 'URLをコピー';
+  $('#copy-status').textContent = '';
   player.replaceChildren();
   if (info.embed) {
     const iframe = element('iframe');
@@ -493,6 +538,23 @@ function openPlayer(video) {
   $('#close-modal').focus();
 }
 
+// 元動画のURLをコピー（使えない環境ではURLの文字を選択状態にする）
+async function copySourceUrl() {
+  const text = $('#source-url').textContent;
+  const done = (message) => { $('#copy-url').textContent = message; $('#copy-status').textContent = message; };
+  try {
+    await navigator.clipboard.writeText(text);
+    done('コピーしました');
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents($('#source-url'));
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    done('URLを選択しました');
+  }
+}
+
 function closePlayer() {
   modal.hidden = true;
   player.replaceChildren(); // 埋め込みを削除し、音声も停止する
@@ -506,7 +568,7 @@ function prepareVideos(data) {
   return data.filter(v => v && typeof v.title === 'string' && typeof v.url === 'string' && videoInfo(v.url).platform !== '不明')
     .map(v => {
       const info = videoInfo(v.url);
-      const video = { title: v.title, url: v.url, category: String(v.category || 'その他'), description: String(v.description || ''), tags: Array.isArray(v.tags) ? v.tags.map(String) : [], thumbnail: typeof v.thumbnail === 'string' ? v.thumbnail : '', info, platform: info.platform };
+      const video = { title: v.title, url: v.url, category: String(v.category || 'その他'), description: String(v.description || ''), tags: Array.isArray(v.tags) ? v.tags.map(String) : [], thumbnail: typeof v.thumbnail === 'string' ? v.thumbnail : '', uploader: typeof v.uploader === 'string' ? v.uploader.trim() : '', info, platform: info.platform };
       video.searchText = [video.title, video.description, video.category, ...video.tags].join(' ').toLocaleLowerCase('ja');
       return video;
     })
@@ -546,12 +608,13 @@ async function init() {
   });
   window.addEventListener('popstate', () => applyRoute(readRoute()));
   $('#close-modal').addEventListener('click', closePlayer);
+  $('#copy-url').addEventListener('click', copySourceUrl);
   modal.addEventListener('click', e => { if (e.target.dataset.close === 'true') closePlayer(); });
   document.addEventListener('keydown', e => {
     if (modal.hidden) return;
     if (e.key === 'Escape') closePlayer();
     if (e.key === 'Tab') {
-      const focusables = [...modal.querySelectorAll('button, a[href]')].filter(x => !x.hidden);
+      const focusables = [...modal.querySelectorAll('button, a[href]')].filter(x => !x.hidden && !x.closest('[hidden]'));
       if (!focusables.length) return;
       if (e.shiftKey && document.activeElement === focusables[0]) { e.preventDefault(); focusables.at(-1).focus(); }
       else if (!e.shiftKey && document.activeElement === focusables.at(-1)) { e.preventDefault(); focusables[0].focus(); }
