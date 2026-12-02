@@ -5,6 +5,7 @@
 - `style.css`：見た目とスマートフォン対応
 - `script.js`：JSON読み込み、検索、分類、再生
 - `videos.json`：動画情報（編集するのは主にここ）
+- `about.html`・`copyright.html`・`privacy.html`・`removal.html`：案内ページ（このサイトについて／掲載・著作権について／プライバシーポリシー／削除・修正依頼）。フッターから移動できます。機能や外部サービスとの通信を変えたときは `privacy.html` も更新してください。
 
 ## 使い始める
 ### GitHub Pagesで公開する（推奨）
