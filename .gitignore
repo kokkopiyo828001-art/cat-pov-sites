@@ -2,3 +2,6 @@
 muse/inbox/*.json
 muse/backups/
 __pycache__/
+# 保留動画などの管理用メモは公開しない（保存先はリポジトリ外の C:\cat_pov_private\review-notes.md）
+muse/review-notes.md
+review-notes.md
