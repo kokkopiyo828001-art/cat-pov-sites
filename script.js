@@ -52,6 +52,12 @@ function button(className, text, onClick) {
   return b;
 }
 
+// カテゴリーごとの色・アイコンを CSS で付けるための目印（data-category）
+function setCategory(el, category) {
+  if (category) el.dataset.category = category; else delete el.dataset.category;
+  return el;
+}
+
 /* ---------- 閲覧履歴・お気に入り（localStorage。使えない環境ではページ表示中だけ保持） ---------- */
 const STORE_KEY = 'catpov:prefs:v1';
 const prefs = loadPrefs();
@@ -251,15 +257,15 @@ function renderCategoryBar() {
       openList({ category: value, query: state.query, platform: state.platform }, { focus: false });
     });
     b.setAttribute('aria-pressed', String(active));
-    return b;
+    return setCategory(b, value);
   }));
 }
 
 function videoCard(v, { withCategory = false } = {}) {
-  const card = button('video-card', null, () => openPlayer(v));
+  const card = setCategory(button('video-card', null, () => openPlayer(v)), v.category);
   card.setAttribute('aria-label', `${v.title}（${withCategory ? `${v.category}・` : ''}${v.platform}）を再生`);
   const meta = element('span', 'video-platform');
-  if (withCategory) meta.append(element('span', 'video-tag', v.category), ' ');
+  if (withCategory) meta.append(setCategory(element('span', 'video-tag', v.category), v.category), ' ');
   meta.append(v.platform);
   card.append(buildThumb(v), element('span', 'video-title', v.title), meta);
   return card;
@@ -358,7 +364,7 @@ function shuffleDiscover() {
 
 function categorySection(category) {
   const list = state.byCategory.get(category) || [];
-  const section = element('section', 'category-section');
+  const section = setCategory(element('section', 'category-section'), category);
   section.setAttribute('aria-label', category);
   const head = element('div', 'category-head');
   const fav = isFavorite(category);
@@ -390,7 +396,7 @@ function renderTop() {
   const sections = $('#sections');
   sections.replaceChildren(...shown.map(categorySection));
   if (fav && !shown.length) {
-    sections.append(element('p', 'status', 'お気に入りのカテゴリーはまだありません。「カテゴリーから探す」に戻り、各カテゴリー見出しの ☆ を押すと登録できます。'));
+    sections.append(element('p', 'status', 'お気に入りのカテゴリーはまだありません。「カテゴリーから探す」に戻り、各カテゴリー見出しの肉球マークを押すと登録できます。'));
   }
 }
 
@@ -403,11 +409,11 @@ function matchVideos() {
 
 function videoRow(v) {
   const item = element('li');
-  const row = button('video-row', null, () => openPlayer(v));
+  const row = setCategory(button('video-row', null, () => openPlayer(v)), v.category);
   row.setAttribute('aria-label', `${v.title}（${v.platform}）を再生`);
   const body = element('span', 'row-body');
   const meta = element('span', 'row-meta');
-  meta.append(element('span', 'video-tag', v.category), element('span', 'row-platform', v.platform));
+  meta.append(setCategory(element('span', 'video-tag', v.category), v.category), element('span', 'row-platform', v.platform));
   body.append(element('span', 'row-title', v.title), element('span', 'row-desc', v.description), meta);
   row.append(buildThumb(v), body);
   item.append(row);
@@ -428,7 +434,7 @@ function renderList() {
   thumbObserver?.disconnect();
   const q = state.query.trim();
   const filtered = Boolean(q || state.category || state.platform);
-  $('#list-title').textContent = state.category || (q ? '検索結果' : 'すべての動画');
+  setCategory($('#list-title'), state.category).textContent = state.category || (q ? '検索結果' : 'すべての動画');
   renderCategoryBar();
   const chosen = [q && `キーワード「${q}」`, state.category && `カテゴリー「${state.category}」`, state.platform && state.platform].filter(Boolean);
   $('#active-filters').textContent = `選択中の条件：${chosen.length ? chosen.join('・') : 'なし（すべての動画）'}`;
