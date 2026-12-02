@@ -546,6 +546,11 @@ a.back-button { text-decoration: none; }
 .notice { margin: 18px 0 8px; padding: 14px 18px; border-radius: 16px; }
 .notice-pending { border: 2px dashed var(--stamp); background: #fff3ee; }
 .notice-title { display: flex; align-items: center; gap: 8px; margin-bottom: 4px !important; font-weight: 900; color: var(--stamp); }
+.notice-open { border: 2px solid var(--tabby); background: var(--cream); }
+.notice-open .notice-title { color: var(--ink); }
+.notice-open .notice-title::before { content: "受付中"; color: var(--tabby-deep); }
+.request-cta { margin: 14px 0 8px !important; }
+.request-note { font-size: 13px !important; color: var(--muted); }
 .notice-title::before { content: "準備中"; flex: none; padding: 1px 8px; border: 2px solid currentColor; border-radius: 6px; font-size: 12px; letter-spacing: .06em; transform: rotate(-4deg); }
 .page-nav { margin-top: 26px; text-align: center; }
 .page-nav-title { margin: 0 0 8px; font-size: 13px; font-weight: 800; color: var(--muted); }
