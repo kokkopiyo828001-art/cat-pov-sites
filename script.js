@@ -3,9 +3,10 @@ const ALL = '';          // 絞り込みなし
 const TOP_LIMIT = 4;     // トップの各カテゴリーで表示する件数
 const PAGE_SIZE = 60;    // 詳細リストで一度に表示する件数
 // カテゴリーの定義（muse/tagging-rules.md の「0. カテゴリーの定義」と同じ。絞り込みボタンもこの順）。動画が0件でもカテゴリーとして表示する
-const CATEGORY_ORDER = ['保護猫・シェルター', '猫カフェ', '散歩', '冒険', '室内', 'その他'];
-// トップで常に上に置くカテゴリー（この順）。ほかのカテゴリーは従来どおり「未閲覧のカテゴリーを上に」並べる
-const FEATURED_CATEGORIES = ['保護猫・シェルター', '猫カフェ'];
+const CATEGORY_ORDER = ['散歩', '冒険', '室内', 'その他', '保護猫・シェルター', '猫カフェ'];
+// 特例カテゴリー（猫POV以外の映像も特例で掲載できる）。トップでは通常カテゴリーの下（フッターの上）にこの順で置き、上へは移動しない
+const SPECIAL_CATEGORIES = ['保護猫・シェルター', '猫カフェ'];
+const POV_EXCEPTION_NOTE = '猫POV以外の映像を含みます';
 // 投稿元の区分で並べるカテゴリー
 const RESCUE_CATEGORY = '保護猫・シェルター';
 // 投稿元の区分（videos.json の uploader_type。任意）。rank が小さいほど「保護猫・シェルター」で先に表示する。
@@ -14,6 +15,7 @@ const UPLOADER_TYPES = {
   shelter: { rank: 1, label: 'シェルター運営' },
   rescue_group: { rank: 2, label: '保護団体' },
   individual_rescuer: { rank: 3, label: '個人で保護活動' },
+  cafe_operator: { rank: 4, label: '猫カフェ運営' }, // 施設運営者自身の投稿（第三者の紹介動画と区別する表示。優先表示の対象外）
 };
 const UNCONFIRMED_RANK = 4;
 const CHECK_BASES = ['official_profile', 'official_website', 'activity_page'];
@@ -167,12 +169,12 @@ function shuffle(list) {
   return a;
 }
 
-// 固定するカテゴリー（保護猫・シェルター → 猫カフェ）→ 未閲覧（ランダム）→ 閲覧済み（最後に見てから長い順）。
-// 全て閲覧済みのときは古さにランダムな重みを掛けて偏りを防ぐ
+// 通常カテゴリー：未閲覧（ランダム）→ 閲覧済み（最後に見てから長い順）。全て閲覧済みのときは古さにランダムな重みを掛けて偏りを防ぐ。
+// 特例カテゴリー（保護猫・シェルター → 猫カフェ）は閲覧履歴に関係なく常に最後
 function computeOrder() {
   const now = Date.now();
-  const featured = FEATURED_CATEGORIES.filter(c => state.categories.includes(c));
-  const others = state.categories.filter(c => !featured.includes(c));
+  const special = SPECIAL_CATEGORIES.filter(c => state.categories.includes(c));
+  const others = state.categories.filter(c => !special.includes(c));
   const unviewed = shuffle(others.filter(c => !prefs.viewed[c]));
   const viewed = others.filter(c => prefs.viewed[c]);
   if (unviewed.length) viewed.sort((a, b) => prefs.viewed[a] - prefs.viewed[b]);
@@ -180,7 +182,7 @@ function computeOrder() {
     const score = new Map(viewed.map(c => [c, (Math.max(0, now - prefs.viewed[c]) + 1) * (0.5 + Math.random())]));
     viewed.sort((a, b) => score.get(b) - score.get(a));
   }
-  return [...featured, ...unviewed, ...viewed];
+  return [...unviewed, ...viewed, ...special];
 }
 
 /* ---------- 保護猫・シェルターの表示順 ---------- */
@@ -381,11 +383,18 @@ function openVideo(v, section) {
   track('video_open', { ...videoParams(v), section });
 }
 
+// 特例掲載（pov_exception）の動画の目印。カード・行には data-pov-exception を付け、将来は CSS だけで別デザインにできるようにする
+function povExceptionNote(container) {
+  container.dataset.povException = 'true';
+  return element('span', 'pov-note', POV_EXCEPTION_NOTE);
+}
+
 function videoCard(v, section) {
   const card = setCategory(element('div', 'video-card'), v.category);
   const play = button('card-play', null, () => openVideo(v, section));
   play.setAttribute('aria-label', `${v.title}（${v.category}・${v.platform}）を再生`);
   play.append(buildThumb(v), element('span', 'video-title', v.title), uploaderLine(v));
+  if (v.povException) play.append(povExceptionNote(card));
   const meta = element('span', 'video-meta');
   meta.append(setCategory(element('span', 'video-tag', v.category), v.category), sourceLink(v, 'card'));
   card.append(play, meta);
@@ -421,6 +430,8 @@ function shuffleWith(list, random) {
   return a;
 }
 
+// 今日の発見は猫POVの動画だけから選ぶ（特例掲載の動画は各カテゴリーで紹介する）
+const discoverPool = () => state.videos.filter(v => !v.povException);
 const localDateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const videoKey = (v) => (v.info.id ? `${v.platform}:${v.info.id}` : v.url);
 
@@ -429,7 +440,7 @@ const videoKey = (v) => (v.info.id ? `${v.platform}:${v.info.id}` : v.url);
 function pickDiscover(random, avoidTiers = []) {
   const avoidSets = avoidTiers.map(list => new Set(list.map(videoKey)));
   const tierOf = (v) => { const i = avoidSets.findIndex(s => s.has(videoKey(v))); return i < 0 ? 0 : i + 1; };
-  const pool = [...state.videos].sort((a, b) => (videoKey(a) < videoKey(b) ? -1 : 1)); // 登録順に左右されない安定した並び
+  const pool = discoverPool().sort((a, b) => (videoKey(a) < videoKey(b) ? -1 : 1)); // 登録順に左右されない安定した並び
   const catOrder = new Map(shuffleWith([...new Set(pool.map(v => v.category))].sort(), random).map((c, i) => [c, i]));
   const tiers = new Map(pool.map(v => [v, tierOf(v)]));
   const byCategory = new Map();
@@ -473,7 +484,7 @@ function renderDiscover() {
   $('#discover-date').textContent = `${now.getMonth() + 1}月${now.getDate()}日`;
   const shuffleButton = $('#discover-shuffle');
   shuffleButton.hidden = !list.length;
-  shuffleButton.disabled = state.videos.length <= DISCOVER_COUNT; // 候補が4本以下なら入れ替える動画がない
+  shuffleButton.disabled = discoverPool().length <= DISCOVER_COUNT; // 候補が4本以下なら入れ替える動画がない
 }
 
 // 手動シャッフル：今表示中の動画を後回しにして再抽選（このページを開いている間だけ有効）
@@ -489,6 +500,7 @@ const EMPTY_CATEGORY_TEXT = 'このカテゴリーの動画は準備中です。
 function categorySection(category) {
   const list = categoryVideos(category);
   const section = setCategory(element('section', 'category-section' + (list.length ? '' : ' is-empty')), category);
+  if (SPECIAL_CATEGORIES.includes(category)) section.dataset.special = 'true'; // 特例カテゴリー（将来、独立したエリアとして装飾するための目印）
   section.setAttribute('aria-label', category);
   const head = element('div', 'category-head');
   const fav = isFavorite(category);
@@ -545,7 +557,9 @@ function videoRow(v) {
   const play = button('row-play', null, () => openVideo(v, section));
   play.setAttribute('aria-label', `${v.title}（${v.platform}）を再生`);
   const body = element('span', 'row-body');
-  body.append(element('span', 'row-title', v.title), uploaderLine(v), element('span', 'row-desc', v.description));
+  body.append(element('span', 'row-title', v.title), uploaderLine(v));
+  if (v.povException) body.append(povExceptionNote(row));
+  body.append(element('span', 'row-desc', v.description));
   play.append(buildThumb(v), body);
   const meta = element('span', 'row-meta');
   meta.append(setCategory(element('span', 'video-tag', v.category), v.category), sourceLink(v, 'list'));
@@ -613,6 +627,7 @@ function openPlayer(video) {
   uploader.title = video.uploaderType ? UPLOADER_TYPE_NOTE : '';
   uploader.classList.toggle('is-unknown', !video.uploader);
   $('#modal-description').textContent = video.description;
+  $('#modal-pov-note').hidden = !video.povException;
   // 元動画のURL（確認・コピー用の文字）と「YouTubeで見る／TikTokで見る」リンク（既存の #original-link を利用）
   const href = info.platform !== '不明' ? safeVideoUrl(video.url) : '';
   const original = $('#original-link');
@@ -701,8 +716,14 @@ function prepareVideos(data) {
       const info = videoInfo(v.url);
       const video = { id: Number.isInteger(v.id) ? v.id : null, title: v.title, url: v.url, category: String(v.category || 'その他'), description: String(v.description || ''), tags: Array.isArray(v.tags) ? v.tags.map(String) : [], thumbnail: typeof v.thumbnail === 'string' ? v.thumbnail : '', uploader: typeof v.uploader === 'string' ? v.uploader.trim() : '', info, platform: info.platform };
       video.uploaderType = confirmedUploaderType(v, video.uploader);
+      video.povException = v.pov_exception === true; // 特例掲載（任意項目）。特例カテゴリー以外の動画は下で表示から外す
       video.searchText = [video.title, video.description, video.category, ...video.tags, uploaderTypeLabel(video)].join(' ').toLocaleLowerCase('ja');
       return video;
+    })
+    .filter(v => { // 猫POV以外の映像（特例掲載）は特例カテゴリーだけ。通常カテゴリーに入っていたら表示しない（データの誤り）
+      if (!v.povException || SPECIAL_CATEGORIES.includes(v.category)) return true;
+      console.warn(`特例掲載の動画は「${SPECIAL_CATEGORIES.join('」「')}」以外のカテゴリーに登録できません（表示しません）:`, v.id ?? v.url);
+      return false;
     })
     .filter(v => { // 同じ動画（同じプラットフォームの同じ動画ID）は最初の1件だけ表示
       const key = v.info.id ? `${v.platform}:${v.info.id}` : v.url;
@@ -767,8 +788,9 @@ async function init() {
       if (!state.byCategory.has(v.category)) state.byCategory.set(v.category, []);
       state.byCategory.get(v.category).push(v);
     }
-    // 定義済みのカテゴリー（動画0件を含む）→ 定義にないカテゴリー（登録順）
-    state.categories = [...CATEGORY_ORDER, ...[...state.byCategory.keys()].filter(c => !CATEGORY_ORDER.includes(c))];
+    // 通常カテゴリー（定義済み → 定義にないカテゴリーを登録順）→ 特例カテゴリー。定義済みのカテゴリーは動画0件でも表示する
+    const extra = [...state.byCategory.keys()].filter(c => !CATEGORY_ORDER.includes(c));
+    state.categories = [...CATEGORY_ORDER.filter(c => !SPECIAL_CATEGORIES.includes(c)), ...extra, ...SPECIAL_CATEGORIES];
     arrangeCategories();
     state.platforms = [...new Set(state.videos.map(v => v.platform))];
     state.discover = dailyDiscover();

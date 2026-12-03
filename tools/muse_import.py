@@ -40,12 +40,16 @@ TIKTOK_HOSTS = {'tiktok.com', 'www.tiktok.com', 'm.tiktok.com'}
 YT_ID = re.compile(r'^[A-Za-z0-9_-]{11}$')
 
 # 投稿元の区分（任意項目 uploader_type。tagging-rules.md の「6. 投稿元の区分」）。数字は「保護猫・シェルター」での優先度
-UPLOADER_TYPES = {'shelter': 1, 'rescue_group': 2, 'individual_rescuer': 3, 'general': 4}
-UPLOADER_TYPE_LABELS = {'shelter': 'シェルター運営', 'rescue_group': '保護団体', 'individual_rescuer': '個人で保護活動', 'general': '一般投稿者'}
-CONFIRMED_TYPES = ('shelter', 'rescue_group', 'individual_rescuer')  # 確認の記録（uploader_check）が必要な区分
+UPLOADER_TYPES = {'shelter': 1, 'rescue_group': 2, 'individual_rescuer': 3, 'cafe_operator': 4, 'general': 4}
+UPLOADER_TYPE_LABELS = {'shelter': 'シェルター運営', 'rescue_group': '保護団体', 'individual_rescuer': '個人で保護活動', 'cafe_operator': '猫カフェ運営', 'general': '一般投稿者'}
+CONFIRMED_TYPES = ('shelter', 'rescue_group', 'individual_rescuer', 'cafe_operator')  # 確認の記録（uploader_check）が必要な区分
 CHECK_BASES = {'official_profile': '投稿元の公式プロフィール', 'official_website': '公式Webサイト', 'activity_page': '活動紹介ページ'}
 RESCUE_CATEGORY = '保護猫・シェルター'
 CAFE_CATEGORY = '猫カフェ'
+# 特例カテゴリー：猫POV以外の映像も、特例掲載（任意項目 pov_exception: true）として登録できる。ほかのカテゴリーには登録できない
+SPECIAL_CATEGORIES = (RESCUE_CATEGORY, CAFE_CATEGORY)
+# 説明文にあれば「猫POV以外の撮影かもしれない」と人間の確認に回す言葉（断定はしない。猫に付けた360°カメラもあるため）
+NON_POV_HINTS = ('固定カメラ', '固定の', '設置', '定点', '全天球', '360°', '360º', '360度', 'vr動画', 'vr映像', 'vrカメラ', 'vrリグ', '猫装着カメラではな', 'povではな', '猫目線ではな', '紹介動画', '取材')
 # 新しい2カテゴリーの候補かもしれない言葉（見つかっても自動では分類せず、人間の確認に回す）
 RESCUE_HINTS = ('保護猫', '保護施設', '保護団体', '保護活動', 'シェルター', '譲渡', '里親', 'shelter', 'rescue', 'foster', 'adopt')
 CAFE_HINTS = ('猫カフェ', 'ねこカフェ', 'ネコカフェ', 'cat cafe', 'cat café', 'catcafe')
@@ -157,7 +161,7 @@ def load_rules():
             current = None
         elif current is not None:
             sections[current].append(line.strip())
-    categories = [m.group(1).strip() for line in sections.get('0', []) for m in [re.match(r'^-\s*\*\*(.+?)\*\*\s*[：:]', line)] if m]
+    categories = [m.group(1).strip() for line in sections.get('0', []) for m in [re.match(r'^-\s*\*\*(.+?)\*\*\s*(?:（[^）]*）)?\s*[：:]', line)] if m]
     recommended = [t.strip() for line in sections.get('2', []) if line and line[0] not in '#（(' for t in line.split('／') if t.strip()]
     forbidden, in_block = [], False
     for line in sections.get('1', []):
@@ -315,6 +319,22 @@ def check_uploader_type(v):
     return problems
 
 
+def check_pov_exception(v):
+    """pov_exception（特例掲載・任意項目）の問題点のリストを返す。"""
+    if 'pov_exception' not in v:
+        return []
+    if v['pov_exception'] is not True:
+        return ['pov_exception は true だけ書けます（猫POVの動画は項目を書かない）']
+    if v.get('category') not in SPECIAL_CATEGORIES:
+        return [f'pov_exception（猫POV以外の特例掲載）は「{"」「".join(SPECIAL_CATEGORIES)}」だけに登録できます（カテゴリー「{v.get("category")}」）']
+    return []
+
+
+def non_pov_hint(item):
+    text = norm_tag(str(item.get('description', '')) + ' ' + str(item.get('title', '')))
+    return any(norm_tag(h) in text for h in NON_POV_HINTS)
+
+
 def category_hints(item):
     """タイトル・説明文・タグから、新しい2カテゴリーの候補かを調べる。(rescue, cafe) を返す。"""
     tags = item.get('tags') if isinstance(item.get('tags'), list) else []
@@ -323,23 +343,34 @@ def category_hints(item):
 
 
 def category_review(item, rules):
-    """新しい2カテゴリーに関わる、人間が確認すべき点のリストを返す（分類はツールでは確定しない）。"""
+    """特例カテゴリー（保護猫・シェルター／猫カフェ）と猫POVに関わる、人間が確認すべき点のリストを返す（分類はツールでは確定しない）。"""
     category = item.get('category')
     rescue, cafe = category_hints(item)
+    exception = item.get('pov_exception') is True
+    hint = non_pov_hint(item)
     notes = []
     if category == RESCUE_CATEGORY:
-        notes.append('「保護猫・シェルター」: 保護猫施設・シェルター・保護猫カフェでの撮影、または保護・譲渡の活動に関わる動画か（タイトル・説明文・映像・投稿元の公式情報で確認）')
+        notes.append('「保護猫・シェルター」: 実際の保護施設・保護団体の活動・保護猫カフェとの関係を、説明文・映像・施設や団体の公式情報で確認できるか'
+                     '（保護猫出身の猫が家庭で暮らしているだけの動画は対象外。通常カテゴリーにする）')
     elif category == CAFE_CATEGORY:
-        notes.append('「猫カフェ」: 猫カフェの店内で撮影された動画か')
+        notes.append('「猫カフェ」: 実在する猫カフェで撮影されたことを確認できるか（店名・公式情報）')
         if rescue:
-            notes.append('保護猫に関わる言葉があります。保護猫カフェなら「保護猫・シェルター」にする（「猫カフェ」はタグで表す）')
+            notes.append('保護猫に関わる言葉があります。保護猫カフェと確認できたら「保護猫・シェルター」にする（「猫カフェ」はタグで表す）')
     else:
         if rescue:
-            notes.append(f'保護猫に関わる言葉があります。「{RESCUE_CATEGORY}」の候補かもしれません（推測で決めず、動画ページで確認）')
+            notes.append(f'保護猫に関わる言葉があります。保護施設・保護活動の動画なら「{RESCUE_CATEGORY}」。保護猫出身の猫の日常なら、このカテゴリーのままでよい')
         if cafe:
             notes.append(f'猫カフェに関わる言葉があります。「{CAFE_CATEGORY}」または「{RESCUE_CATEGORY}」（保護猫カフェ）の候補かもしれません')
-    if notes:
-        notes.append('猫の目線（POV）の動画か。POVではない活動紹介動画は、現在の掲載方針の対象外（掲載するかはユーザーが判断）')
+    if category in SPECIAL_CATEGORIES:
+        notes.append('投稿元は施設・団体の運営者自身か、紹介する第三者か（運営者自身と公式情報で確認できた場合だけ、取り込み後に set-uploader-type で登録）')
+        if exception:
+            notes.append('特例掲載（猫POV以外を含む）: 撮影方法（固定カメラ・360°カメラ・紹介映像など）が説明文から分かるか')
+        elif hint:
+            notes.append('説明文に猫POV以外の撮影を示す言葉があります。猫POV以外なら pov_exception: true を付けた承認済みファイルで取り込む')
+        else:
+            notes.append('猫POVの動画か（猫POV以外なら pov_exception: true を付けた承認済みファイルで取り込む）')
+    elif hint:
+        notes.append('説明文に猫POV以外の撮影を示す言葉があります。通常カテゴリーには猫POVの動画だけを登録する（猫に付けた360°カメラなどは可）')
     return notes
 
 
@@ -371,6 +402,7 @@ def build_context():
         if 'uploader' in v and not (isinstance(v['uploader'], str) and v['uploader'].strip()):
             problems.append(f'既存 id {v.get("id")}: uploader は空でない文字列にしてください')
         problems += [f'既存 id {v.get("id")}: {p}' for p in check_uploader_type(v)]
+        problems += [f'既存 id {v.get("id")}: {p}' for p in check_pov_exception(v)]
         key, _, why = identify(v.get('url'))
         if not key:
             problems.append(f'既存 id {v.get("id")}: {why}')
@@ -450,6 +482,8 @@ def classify(items, ctx):
                     notes.append('Museの投稿者情報が不正です（既存を優先し、変更しません）: ' + '・'.join(uploader_errors))
                 elif muse_uploader and muse_uploader != old.get('uploader'):
                     notes.append(f'投稿者の差分（自動では変更しません）: 既存「{old.get("uploader") or "未登録"}」→ Muse「{muse_uploader}」')
+                if item.get('pov_exception') != old.get('pov_exception'):
+                    notes.append(f'特例掲載（pov_exception）の差分（自動では変更しません）: 既存 {old.get("pov_exception", "なし")} → Muse {item.get("pov_exception", "なし")}')
                 if 'uploader_type' in item and item.get('uploader_type') != old.get('uploader_type'):
                     notes.append(muse_uploader_type_note(item))
                 entry['notes'] = notes
@@ -458,6 +492,7 @@ def classify(items, ctx):
         rules = ctx['rules']
         if rules is not None and isinstance(item.get('category'), str) and item['category'].strip() and item['category'].strip() not in rules['categories']:
             reasons.append(f'カテゴリー「{item["category"]}」は tagging-rules.md の定義（{"・".join(rules["categories"])}）にありません')
+        reasons += check_pov_exception(item)
         tag_errors, tag_warnings, tag_human = check_tags(item, ctx['known_tags'], rules)
         uploader, uploader_errors, uploader_human = check_uploader(item, item.get('url'))
         tag_errors += uploader_errors
@@ -495,6 +530,10 @@ def new_record(entry):
         'category': item['category'].strip(),
         'description': item['description'].strip(),
         'id': entry['new_id'],
+    }
+    if item.get('pov_exception') is True:
+        record['pov_exception'] = True  # 特例掲載（特例カテゴリーだけ。classify で確認済み）
+    record |= {
         'tags': list(item['tags']),
         'title': item['title'].strip(),
     }
@@ -537,6 +576,8 @@ def print_report(ctx, items, result, source):
             if code == 'A':
                 print(f'      タグ: {"・".join(item.get("tags", [])) or "（なし）"}')
                 print(f'      投稿者: {e.get("uploader") or "未確認（登録しません）"}')
+                if item.get('pov_exception') is True:
+                    print('      特例掲載: 猫POV以外の映像を含む（pov_exception: true）')
             for r in e.get('reasons', []):
                 print(f'      × {r}')
             for n in e.get('notes', []):
@@ -549,7 +590,7 @@ def print_report(ctx, items, result, source):
         review = [e['label'] for e in result['A'] if e.get('category_review')]
         if review:
             print(f'\n【分類の確認が必要な新規候補】{len(review)}件: {"、".join(review)}')
-            print('  保護猫・シェルター／猫カフェに関わる候補です。分類はツールでは確定しません。承認の前に動画ページで確認してください。')
+            print('  特例カテゴリー（保護猫・シェルター／猫カフェ）や猫POVに関わる候補です。分類はツールでは確定しません。承認の前に動画ページで確認してください。')
         print('\n※ タグや内容が映像と合っているかは、このツールでは確認できません（動画ページでの確認が必要です）。')
     print('\nこのプレビューでは videos.json を変更していません。')
 
@@ -631,6 +672,7 @@ def cmd_check(args):
     typed = [v for v in videos if v.get('uploader_type') in CONFIRMED_TYPES]
     print(f'投稿元の区分（確認済み）: {len(typed)}件' + (' — ' + '／'.join(
         f'{UPLOADER_TYPE_LABELS[k]} {sum(v.get("uploader_type") == k for v in typed)}件' for k in CONFIRMED_TYPES) if typed else '（ほかは未確認として表示）'))
+    print(f'特例掲載（猫POV以外を含む）: {sum(v.get("pov_exception") is True for v in videos)}件')
     for w in uploader_type_warnings(videos):
         print(f'[△] {w}')
     if ctx['problems']:

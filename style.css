@@ -319,6 +319,10 @@ body.modal-open { overflow: hidden; }
 .video-uploader.has-type .uploader-name { flex: 1 1 0; }
 .uploader-type-row { display: flex; flex-basis: 100%; min-width: 0; }
 .uploader-type { flex: none; padding: 0 6px; border: 1px solid #a9d6cd; border-radius: 999px; background: #eef8f5; font-size: 10px; font-weight: 800; line-height: 1.6; color: #1d6156; }
+/* 特例掲載（猫POV以外の映像を含む）の目印。カード・行には data-pov-exception="true"、特例カテゴリーのセクションには data-special="true" が付く */
+.pov-note { align-self: flex-start; display: inline-block; max-width: calc(100% - 24px); margin: 0 12px 8px; padding: 1px 8px; border: 1px dashed #c8b6a4; border-radius: 999px; background: #fffaf3; font-size: 10px; font-weight: 700; line-height: 1.6; color: #7a6656; }
+.row-body .pov-note { margin: 0; max-width: 100%; }
+.pov-note.modal-pov-note { display: block; width: fit-content; max-width: 100%; margin: 12px 0 0; font-size: 11px; border-radius: 10px; }
 .video-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin: 0 12px 12px; }
 /* 元動画へのリンク（新しいタブ・外部リンクのアイコン付き） */
 .source-link {
@@ -654,6 +658,7 @@ a.back-button { text-decoration: none; }
   .video-card .video-thumb { margin: 6px 6px 0; border-radius: 10px; }
   .video-card .video-title { margin: 8px 10px 2px; font-size: 13px; }
   .video-uploader { margin: 0 10px 6px; }
+  .pov-note { margin: 0 10px 6px; max-width: calc(100% - 20px); }
   .video-meta { margin: 0 10px 10px; }
   .play-symbol { width: 38px; height: 38px; font-size: 13px; }
   .discover { margin-bottom: 28px; padding: 16px 12px 20px; border-radius: 20px; }
