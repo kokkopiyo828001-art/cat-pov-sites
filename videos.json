@@ -445,5 +445,282 @@
     "title": "This CAT has a CAMERA and became a VLOGGER 😂",
     "uploader": "Ros - Adventure Cat",
     "url": "https://www.youtube.com/watch?v=1sUGCynWLZU"
+  },
+  {
+    "category": "散歩",
+    "description": "ミスター・キッターズの一日を猫目線で追った動画（約12分）。キッターバースでの冒険の続きで、カメラを付けた猫たちが見ている世界を映す。",
+    "id": 41,
+    "tags": [
+      "探検",
+      "屋外"
+    ],
+    "title": "Mr. Kitters the Cat presents A Day in the Life of a Cat 📺🍿",
+    "uploader": "Mr. Kitters the Cat",
+    "url": "https://www.youtube.com/watch?v=ApMD1RJBX9I"
+  },
+  {
+    "category": "散歩",
+    "description": "カメラを付けた猫の目線で撮影した庭散歩のショート動画。鳴いて友だちの猫を呼び、会いに来た猫と挨拶する様子を収めた動画。",
+    "id": 42,
+    "tags": [
+      "猫同士の交流",
+      "庭",
+      "ショート"
+    ],
+    "title": "Checking to see if your friend can come out to play.📣🐈 #cat ##cute #cats #cutecat",
+    "uploader": "Mr. Kitters the Cat",
+    "url": "https://www.youtube.com/watch?v=7aAEBVmahdE"
+  },
+  {
+    "category": "散歩",
+    "description": "猫のStimpyが昼食後に近所を散歩する様子を猫目線で撮影した約7分の動画。草むらや歩道、フェンス沿いを進む。説明文によれば6分17秒に兄弟のJackyに会うとされる。",
+    "id": 43,
+    "tags": [
+      "屋外",
+      "猫同士の交流"
+    ],
+    "title": "Kitty Cat camera (Stimpy's adventure)",
+    "uploader": "BenB84NL",
+    "url": "https://www.youtube.com/watch?v=IZbDfgHylNk"
+  },
+  {
+    "category": "猫カフェ",
+    "description": "サンフランシスコの猫カフェ「KitTea」の店内に360°カメラを設置して撮影した、約2時間の360°動画です（猫に付けたカメラではなく、店内に固定したカメラの映像）。撮影・投稿は映像制作者による紹介動画です。",
+    "id": 44,
+    "pov_exception": true,
+    "tags": [
+      "長編",
+      "猫同士の交流"
+    ],
+    "title": "The #Catquarium 360º Cat Cafe",
+    "uploader": "Michael Morgenstern | Everything is Film",
+    "url": "https://www.youtube.com/watch?v=KTyCAfaU1wQ"
+  },
+  {
+    "category": "保護猫・シェルター",
+    "description": "米オークランドの非営利の保護団体「Cat Town」が運営する猫カフェ・譲渡センターで撮影した360°動画です（猫に付けたカメラではなく、猫の高さやキャットタワーの中に設置したカメラの映像）。撮影・投稿はCat Town以外の個人による紹介動画です。",
+    "id": 45,
+    "pov_exception": true,
+    "tags": [
+      "猫カフェ",
+      "ショート"
+    ],
+    "title": "Cat Town Cafe (360° 4K VR)",
+    "uploader": "Kevin Kunze",
+    "url": "https://www.youtube.com/watch?v=4Bc8JbjxAgU"
+  },
+  {
+    "category": "保護猫・シェルター",
+    "description": "モスクワの猫カフェ「Котиссимо（Kotissimo）」で、固定の360°カメラで撮影した映像です（約2分。猫に付けたカメラではありません）。店の公式サイトによると、路上から保護された猫たちが暮らす保護施設を兼ねた猫カフェで、猫を家族に迎えることもできます。投稿者は360°映像の制作会社で、店の運営者ではありません。",
+    "id": 46,
+    "pov_exception": true,
+    "tags": [
+      "猫カフェ",
+      "ショート"
+    ],
+    "title": "360 video, Kitties in VR. Cute inhabitants of cat cafe in Moscow. 4K video",
+    "uploader": "AirPano VR",
+    "url": "https://www.youtube.com/watch?v=eW0NfcEL2Dk"
+  },
+  {
+    "category": "猫カフェ",
+    "description": "吉祥寺の猫カフェ「てまりのおうち」で、固定の全天球（360°）カメラで撮影した映像です（約1分。猫に付けたカメラではありません）。360°映像の制作会社による紹介動画で、店が撮影に協力しています。",
+    "id": 47,
+    "pov_exception": true,
+    "tags": [
+      "ショート"
+    ],
+    "title": "癒やしネコに囲まれた 全天球360度動画 №.04  修正版",
+    "uploader": "360 Studio",
+    "url": "https://www.youtube.com/watch?v=cH_ZIgIHU1o"
+  },
+  {
+    "category": "冒険",
+    "description": "猫にアクションカメラを装着し、屋外を探検する様子を猫目線で撮影した動画です（約10分）。冒頭はカメラを付ける室内の場面です。",
+    "id": 48,
+    "tags": [
+      "探検",
+      "屋外"
+    ],
+    "title": "Attach an action camera to your cat and go on a great adventure from the cat's perspective!",
+    "uploader": "Cats stop time",
+    "url": "https://www.youtube.com/watch?v=lErvZ2Q3HRw"
+  },
+  {
+    "category": "冒険",
+    "description": "猫にアクションカメラを装着し、屋外を探検する様子を猫目線で撮影した6倍速の動画です（約5分）。",
+    "id": 49,
+    "tags": [
+      "探検",
+      "屋外"
+    ],
+    "title": "アクションカメラを猫に装着！猫目線の冒険！6倍速！",
+    "uploader": "Cats stop time",
+    "url": "https://www.youtube.com/watch?v=CkGDBroHe10"
+  },
+  {
+    "category": "冒険",
+    "description": "猫にアクションカメラを装着し、庭の草地や砂利の上を歩く様子を猫目線で撮影した動画です（約2分半）。",
+    "id": 50,
+    "tags": [
+      "探検",
+      "屋外",
+      "ショート"
+    ],
+    "title": "Put an action camera on the cat and take a video from the cat's point of view.",
+    "uploader": "Cats stop time",
+    "url": "https://www.youtube.com/watch?v=Lpi1GKOTKdU"
+  },
+  {
+    "category": "冒険",
+    "description": "猫にアクションカメラを装着し、屋外を探検する様子を猫目線で撮影した動画です（約6分）。",
+    "id": 51,
+    "tags": [
+      "探検",
+      "屋外"
+    ],
+    "title": "猫にアクションカメラをつけて、猫目線の大冒険を体験！",
+    "uploader": "Cats stop time",
+    "url": "https://www.youtube.com/watch?v=lpqS5MePYig"
+  },
+  {
+    "category": "冒険",
+    "description": "猫に小型カメラ（Insta360 Go 3）を付けて世界を探検させる猫目線映像です。近所の人々との関わりがテーマになっています。",
+    "id": 52,
+    "tags": [
+      "探検",
+      "屋外",
+      "いたずら",
+      "人との交流"
+    ],
+    "title": "Mischievous Cat Wearing Camera 😹 My Neighbours Love Her!",
+    "uploader": "Nado",
+    "url": "https://www.youtube.com/watch?v=5cBOZAqeeqw"
+  },
+  {
+    "category": "冒険",
+    "description": "カメラを装着した猫たちの名場面集です。疾走や木登り、鳥へのチャタリング、別の猫との対決などが含まれます。",
+    "id": 53,
+    "tags": [
+      "木登り",
+      "屋外",
+      "猫同士の交流"
+    ],
+    "title": "10 BEST Cat With GoPro Moments You Have to See",
+    "uploader": "Purr With Us",
+    "url": "https://www.youtube.com/watch?v=NU5hRnESmzw"
+  },
+  {
+    "category": "冒険",
+    "description": "家の裏の草地で、カメラを装着した猫Negritoが子猫と出会う猫目線映像です。説明文によると、近所で飼われ始めた子猫とみられます。",
+    "id": 54,
+    "tags": [
+      "子猫",
+      "屋外",
+      "猫同士の交流"
+    ],
+    "title": "Cats With GoPro: My Cat Found A Feral Kitten",
+    "uploader": "Purr With Us",
+    "url": "https://www.youtube.com/watch?v=vQ82ew-deEY"
+  },
+  {
+    "category": "散歩",
+    "description": "カメラ猫Duckyが友達の猫たちを見て回るShortsです。末尾にBaby Duckyが登場します。",
+    "id": 55,
+    "tags": [
+      "猫同士の交流",
+      "ショート"
+    ],
+    "title": "Camera Cat reporting for duty! 🫡🐈 Ducky checking in on all of his friends. 📣🦆",
+    "uploader": "Mr. Kitters the Cat",
+    "url": "https://www.youtube.com/watch?v=qMQgKflJnkA"
+  },
+  {
+    "category": "散歩",
+    "description": "街を探索する冒険猫Rosの猫目線Vlog第13回です。",
+    "id": 56,
+    "tags": [
+      "街中",
+      "屋外",
+      "探検"
+    ],
+    "title": "Vlogging CAT Explores The CITY 😂 - Cat Vlog #13",
+    "uploader": "Ros - Adventure Cat",
+    "url": "https://www.youtube.com/watch?v=8kCFWbKRE6A"
+  },
+  {
+    "category": "室内",
+    "description": "猫Prince MichaelにGoProを付けて留守番させた一日の猫視点映像です。家具に登ったり物を落としたりする様子が映ります。",
+    "id": 57,
+    "tags": [
+      "いたずら",
+      "行動観察"
+    ],
+    "title": "GoPro on a Cat Left Home Alone",
+    "uploader": "AaronsAnimals",
+    "url": "https://www.youtube.com/watch?v=Phtb6nZWiW0"
+  },
+  {
+    "category": "保護猫・シェルター",
+    "description": "マレーシア・クチンの猫の保護シェルター「Pawsitive Vibes Kuching」が自ら投稿した約1時間の映像です。猫に付けたカメラではなく、人がカメラを猫の高さまで下げて撮影した施設内の映像で、約120匹の保護猫が食事・睡眠・遊び・探索をする日常が映ります（BGM付き）。",
+    "id": 58,
+    "pov_exception": true,
+    "tags": [
+      "長編",
+      "癒し",
+      "行動観察"
+    ],
+    "title": "A Cat’s Eye View of Our Rescue Shelter 😺| 1 Hour of Cat Life",
+    "uploader": "Pawsitive Vibes Kuching",
+    "url": "https://www.youtube.com/watch?v=f0HROMHamSc"
+  },
+  {
+    "category": "保護猫・シェルター",
+    "description": "英国ウィルトシャー州エイムズベリーの猫の保護団体「Cat Watch Rescue Shelter」を、投稿者が訪問して紹介する映像です。猫に付けたカメラではなく、人が手持ちで撮影しています。捨てられた猫や、生後4週の子猫5匹を育てる若い母猫、片目の子猫など、新しい家族を探す猫たちと譲渡の取り組みが紹介されます。投稿者は団体の運営者ではありません。",
+    "id": 59,
+    "pov_exception": true,
+    "tags": [
+      "子猫",
+      "人との交流"
+    ],
+    "title": "Meet the Rescue Cats at Cat Watch Rescue Shelter! 🐱❤️",
+    "uploader": "The Rescue Club",
+    "url": "https://www.youtube.com/watch?v=ndKzCPSUm9o"
+  },
+  {
+    "category": "保護猫・シェルター",
+    "description": "米国ノースカロライナ州の、目の見えない猫やFIV・FeLV陽性の猫を終生ケアする保護施設「Blind Cat Rescue & Sanctuary」が自ら撮影・投稿した映像です。新しく迎えた3匹（Sabrina、Gwen、とても内気なReggie）を紹介します。猫に付けたカメラではなく、施設内で人が撮影しています。",
+    "id": 60,
+    "pov_exception": true,
+    "tags": [],
+    "title": "Let's Welcome Sabrina, Gwen, & Reggie",
+    "uploader": "Blind Cat Rescue & Sanctuary, Inc",
+    "url": "https://www.youtube.com/watch?v=pHZaDyXRREI"
+  },
+  {
+    "category": "保護猫・シェルター",
+    "description": "米国ミネソタ州ファリボーの非営利の猫の保護施設「Furball Farm Cat Sanctuary」を、旅行チャンネルの投稿者が訪問して紹介する映像です。猫に付けたカメラではなく、人が手持ちで撮影しています。300匹以上の保護猫がケージを使わずに暮らす施設内の様子が映ります。投稿者は施設の運営者ではありません。",
+    "id": 61,
+    "pov_exception": true,
+    "tags": [
+      "人との交流"
+    ],
+    "title": "Inside Furball Farm cat sanctuary [300+ rescued cats!] 🐈",
+    "uploader": "Travel Hotdish",
+    "url": "https://www.youtube.com/watch?v=Ye6MU_uy-k0"
+  },
+  {
+    "category": "保護猫・シェルター",
+    "description": "大阪・中崎町駅近くの保護猫カフェ「Cat Space」で暮らす、ハチワレ猫のむつき（6歳。元野良猫で、雪山で保護）の様子を、来店者が撮影した映像です。猫に付けたカメラではありません。警戒心の強いむつきがキャットハウスから出て店内を探索し、おもちゃで遊ぶ様子が映ります。投稿者は店の運営者ではありません。",
+    "id": 62,
+    "pov_exception": true,
+    "tags": [
+      "猫カフェ",
+      "行動観察",
+      "人との交流"
+    ],
+    "title": "【保護猫】元野良のハチワレ猫が勇気を出して冒険！限界まで頑張りました。（保護猫カフェキャットスペース）中崎町A timid chimera cat's first adventure",
+    "uploader": "猫兄さん",
+    "url": "https://www.youtube.com/watch?v=W1QlO6x5bBg"
   }
 ]
