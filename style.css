@@ -514,6 +514,43 @@ body.modal-open { overflow: hidden; }
 .footer-nav a:hover { color: var(--tabby-deep); text-decoration-color: currentColor; }
 .footer-nav a[aria-current="page"] { color: var(--tabby-deep); text-decoration-style: wavy; }
 .footer-note { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+/* フッターの「アクセス解析の設定」（リンクと同じ見た目のボタン） */
+.footer-link-button {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 13.5px; font-weight: 700; color: var(--ink-soft);
+  text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px;
+}
+.footer-link-button:hover { color: var(--tabby-deep); text-decoration-color: currentColor; }
+.footer-link-button:focus-visible { outline: 3px solid var(--tabby); outline-offset: 3px; border-radius: 4px; }
+
+/* ---------- アクセス解析の同意パネル（画面下に表示。サイトの操作は妨げない） ---------- */
+.consent-panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; padding: 0 12px 12px; pointer-events: none; }
+.consent-panel:focus { outline: none; }
+.consent-inner {
+  position: relative; max-width: 760px; margin: 0 auto; padding: 16px 20px 16px; pointer-events: auto;
+  background: var(--paper); border: 2px solid var(--ink); border-radius: 20px; box-shadow: 0 10px 30px rgba(46, 38, 34, .22);
+}
+.consent-title { margin: 0 0 4px; padding-right: 36px; font-family: var(--font-round); font-size: 16px; font-weight: 900; }
+.consent-text { margin: 0 0 6px; font-size: 14px; line-height: 1.7; }
+.consent-more { margin: 0 0 10px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+.consent-more a { color: var(--tabby-deep); font-weight: 700; }
+.consent-status { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--cream); font-size: 13px; font-weight: 700; }
+.consent-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* 「許可しない」「許可する」は同じ大きさ・同じ見た目にする */
+.consent-button {
+  min-height: 46px; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); cursor: pointer;
+  font: inherit; font-size: 15px; font-weight: 800; color: var(--ink);
+}
+.consent-button:hover { background: var(--cream); }
+.consent-button[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
+.consent-button:disabled { opacity: .5; cursor: default; }
+.consent-button:focus-visible, .consent-close:focus-visible, .consent-more a:focus-visible { outline: 3px solid var(--tabby); outline-offset: 3px; }
+.consent-close {
+  position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; cursor: pointer;
+  font-size: 22px; line-height: 1; color: var(--ink-soft);
+}
+.consent-close:hover { background: var(--cream); }
+body.modal-open .consent-panel { display: none; }
 
 /* ---------- 案内ページ（about / copyright / privacy / removal） ---------- */
 .page-back { margin-top: 0; text-decoration: none; }
@@ -542,6 +579,8 @@ a.back-button { text-decoration: none; }
 .service-list > div + div { margin-top: 10px; }
 .service-list dt { font-weight: 900; }
 .service-list dd { margin: 4px 0 0; }
+.service-list dd ul { margin: 4px 0 0; }
+.page-card h3 { margin: 24px 0 8px; font-family: var(--font-round); font-size: 16.5px; font-weight: 900; line-height: 1.4; }
 /* 受付窓口が未設置であることを示す案内 */
 .notice { margin: 18px 0 8px; padding: 14px 18px; border-radius: 16px; }
 .notice-pending { border: 2px dashed var(--stamp); background: #fff3ee; }
@@ -625,6 +664,11 @@ a.back-button { text-decoration: none; }
   .footer-cat { width: 80px; }
   .footer-inner { align-items: flex-start; }
   .footer-nav ul { gap: 0 16px; }
+  .footer-link-button { font-size: 13.5px; }
+  .consent-panel { padding: 0 8px 8px; }
+  .consent-inner { padding: 12px 14px; border-radius: 16px; }
+  .consent-text { font-size: 13px; line-height: 1.65; }
+  .consent-more { font-size: 12px; margin-bottom: 8px; }
   .page-main { padding-top: 18px; }
   .page-card { padding: 20px 18px 24px; border-radius: 20px; }
   .page-card h1 { font-size: 23px; }

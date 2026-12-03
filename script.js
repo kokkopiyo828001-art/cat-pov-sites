@@ -7,7 +7,8 @@ const state = {
   view: 'top', topMode: 'all', order: [],           // トップ表示
   query: '', category: ALL, platform: ALL,          // 詳細リストの条件
   results: [], shown: 0,
-  discover: []                                      // 今日の発見に表示中の動画
+  discover: [],                                     // 今日の発見に表示中の動画
+  current: null                                     // 再生画面で開いている動画
 };
 const $ = (selector) => document.querySelector(selector);
 const status = $('#status');
@@ -58,6 +59,13 @@ function setCategory(el, category) {
   return el;
 }
 
+/* ---------- アクセス解析（analytics.js。許可がない・読み込めない場合は何もしない） ---------- */
+// 送るのは CAT POV の動画ID（videos.json の id）・プラットフォーム・カテゴリーだけ。タイトル・投稿者名・URLは送らない
+function track(name, params) {
+  try { window.catpovAnalytics?.track(name, params); } catch { /* 計測の失敗でサイトを止めない */ }
+}
+const videoParams = (v) => ({ video_id: v.id == null ? '' : String(v.id), platform: v.platform, category: v.category });
+
 /* ---------- 投稿者・元動画リンク ---------- */
 // 元動画リンクに使うのは videos.json のURLのみ。http(s) 以外（javascript: など）はリンクにしない
 function safeVideoUrl(url) {
@@ -78,7 +86,7 @@ function uploaderLine(v) {
   return line;
 }
 
-function sourceLink(v) {
+function sourceLink(v, linkLocation) {
   const href = safeVideoUrl(v.url);
   if (!href) return element('span', 'source-link is-disabled', '元動画リンクなし');
   const a = element('a', 'source-link', '元動画を見る');
@@ -86,6 +94,7 @@ function sourceLink(v) {
   a.target = '_blank';
   a.rel = 'noopener noreferrer';
   a.setAttribute('aria-label', `「${v.title}」の元動画を${v.platform}で見る（新しいタブで開きます）`);
+  a.addEventListener('click', () => track('video_outbound_click', { ...videoParams(v), link_location: linkLocation }));
   return a;
 }
 
@@ -258,6 +267,8 @@ function applyRoute(route) {
 // 「すべて見る」・カテゴリーボタンから詳細リストを開く
 function openList(route, { focus = true } = {}) {
   if (route.category) markViewed(route.category);
+  // カテゴリーの詳細一覧を開いたときだけ計測（同じカテゴリーを開き直した場合は数えない）
+  if (route.category && !(state.view === 'list' && state.category === route.category)) track('category_open', { category: route.category });
   const inList = state.view === 'list';
   navigate({ view: 'list', query: '', category: ALL, platform: ALL, ...route }, { replace: inList });
   if (!inList) window.scrollTo(0, 0);
@@ -293,13 +304,19 @@ function renderCategoryBar() {
 }
 
 // カード：再生ボタン（サムネイル・タイトル・投稿者）と、元動画リンクを別々の要素にして操作が干渉しないようにする
-function videoCard(v) {
+// section：表示場所（discovery／category_top／favorites_top／category_list／search_results／all_list）
+function openVideo(v, section) {
+  openPlayer(v);
+  track('video_open', { ...videoParams(v), section });
+}
+
+function videoCard(v, section) {
   const card = setCategory(element('div', 'video-card'), v.category);
-  const play = button('card-play', null, () => openPlayer(v));
+  const play = button('card-play', null, () => openVideo(v, section));
   play.setAttribute('aria-label', `${v.title}（${v.category}・${v.platform}）を再生`);
   play.append(buildThumb(v), element('span', 'video-title', v.title), uploaderLine(v));
   const meta = element('span', 'video-meta');
-  meta.append(setCategory(element('span', 'video-tag', v.category), v.category), sourceLink(v));
+  meta.append(setCategory(element('span', 'video-tag', v.category), v.category), sourceLink(v, 'card'));
   card.append(play, meta);
   return card;
 }
@@ -378,7 +395,7 @@ function renderDiscover() {
   const list = state.discover;
   $('#discover').hidden = false;
   const grid = $('#discover-grid');
-  grid.replaceChildren(...list.map(v => videoCard(v)));
+  grid.replaceChildren(...list.map(v => videoCard(v, 'discovery')));
   grid.hidden = !list.length;
   $('#discover-empty').hidden = list.length > 0;
   const now = new Date();
@@ -392,6 +409,7 @@ function renderDiscover() {
 function shuffleDiscover() {
   state.discover = pickDiscover(Math.random, [state.discover]);
   renderDiscover();
+  track('discovery_shuffle');
   $('#discover-live').textContent = `新しい動画を${state.discover.length}本表示しました`;
 }
 
@@ -413,7 +431,7 @@ function categorySection(category) {
   const seeAll = button('see-all', `すべて見る（${list.length}）`, () => openList({ category }));
   head.append(element('h2', 'category-title', category), element('span', 'category-count', `${list.length}本`), star, seeAll);
   const grid = element('div', 'video-grid');
-  grid.append(...list.slice(0, TOP_LIMIT).map(v => videoCard(v)));
+  grid.append(...list.slice(0, TOP_LIMIT).map(v => videoCard(v, state.topMode === 'fav' ? 'favorites_top' : 'category_top')));
   section.append(head, grid);
   return section;
 }
@@ -440,16 +458,19 @@ function matchVideos() {
     words.every(w => v.searchText.includes(w)));
 }
 
+const listSection = () => (state.query.trim() ? 'search_results' : state.category ? 'category_list' : 'all_list');
+
 function videoRow(v) {
   const item = element('li');
   const row = setCategory(element('div', 'video-row'), v.category);
-  const play = button('row-play', null, () => openPlayer(v));
+  const section = listSection();
+  const play = button('row-play', null, () => openVideo(v, section));
   play.setAttribute('aria-label', `${v.title}（${v.platform}）を再生`);
   const body = element('span', 'row-body');
   body.append(element('span', 'row-title', v.title), uploaderLine(v), element('span', 'row-desc', v.description));
   play.append(buildThumb(v), body);
   const meta = element('span', 'row-meta');
-  meta.append(setCategory(element('span', 'video-tag', v.category), v.category), sourceLink(v));
+  meta.append(setCategory(element('span', 'video-tag', v.category), v.category), sourceLink(v, 'list'));
   row.append(play, meta);
   item.append(row);
   return item;
@@ -503,6 +524,7 @@ function clearFilters() {
 /* ---------- 再生モーダル ---------- */
 function openPlayer(video) {
   previousFocus = document.activeElement;
+  state.current = video;
   markViewed(video.category); // 並び順は次にトップを開いたときに反映
   const info = videoInfo(video.url);
   $('#modal-title').textContent = video.title;
@@ -558,8 +580,28 @@ async function copySourceUrl() {
 function closePlayer() {
   modal.hidden = true;
   player.replaceChildren(); // 埋め込みを削除し、音声も停止する
+  state.current = null;
   document.body.classList.remove('modal-open');
   previousFocus?.focus();
+}
+
+/* ---------- 検索の計測：入力が止まってから1回だけ。検索語句は送らず、結果の件数だけを送る ---------- */
+const SEARCH_TRACK_DELAY = 1500;
+let searchTimer = 0;
+let lastTrackedQuery = ''; // 同じ語句で二重に数えないための記録（このページの中だけ。送信しない）
+
+function scheduleSearchTrack() {
+  clearTimeout(searchTimer);
+  if (!search.value.trim()) lastTrackedQuery = '';
+  searchTimer = setTimeout(flushSearchTrack, SEARCH_TRACK_DELAY);
+}
+
+function flushSearchTrack() {
+  clearTimeout(searchTimer);
+  const q = state.query.trim();
+  if (state.view !== 'list' || !q || q === lastTrackedQuery) return;
+  lastTrackedQuery = q;
+  track('search_used', { result_count: state.results.length });
 }
 
 /* ---------- 初期化 ---------- */
@@ -568,7 +610,7 @@ function prepareVideos(data) {
   return data.filter(v => v && typeof v.title === 'string' && typeof v.url === 'string' && videoInfo(v.url).platform !== '不明')
     .map(v => {
       const info = videoInfo(v.url);
-      const video = { title: v.title, url: v.url, category: String(v.category || 'その他'), description: String(v.description || ''), tags: Array.isArray(v.tags) ? v.tags.map(String) : [], thumbnail: typeof v.thumbnail === 'string' ? v.thumbnail : '', uploader: typeof v.uploader === 'string' ? v.uploader.trim() : '', info, platform: info.platform };
+      const video = { id: Number.isInteger(v.id) ? v.id : null, title: v.title, url: v.url, category: String(v.category || 'その他'), description: String(v.description || ''), tags: Array.isArray(v.tags) ? v.tags.map(String) : [], thumbnail: typeof v.thumbnail === 'string' ? v.thumbnail : '', uploader: typeof v.uploader === 'string' ? v.uploader.trim() : '', info, platform: info.platform };
       video.searchText = [video.title, video.description, video.category, ...video.tags].join(' ').toLocaleLowerCase('ja');
       return video;
     })
@@ -586,7 +628,9 @@ async function init() {
   search.addEventListener('input', () => {
     const inList = state.view === 'list';
     navigate({ view: 'list', query: search.value, category: inList ? state.category : ALL, platform: inList ? state.platform : ALL }, { replace: inList });
+    scheduleSearchTrack();
   });
+  search.addEventListener('change', flushSearchTrack); // Enter・入力欄を離れたときはすぐ確定
   $('#mode-all').addEventListener('click', () => { if (state.topMode !== 'all') navigate({ view: 'top', topMode: 'all' }, { replace: true }); });
   $('#mode-fav').addEventListener('click', () => { if (state.topMode !== 'fav') navigate({ view: 'top', topMode: 'fav' }, { replace: true }); });
   $('#reset-history').addEventListener('click', () => {
@@ -608,6 +652,9 @@ async function init() {
   });
   window.addEventListener('popstate', () => applyRoute(readRoute()));
   $('#close-modal').addEventListener('click', closePlayer);
+  $('#original-link').addEventListener('click', () => {
+    if (state.current) track('video_outbound_click', { ...videoParams(state.current), link_location: 'player' });
+  });
   $('#copy-url').addEventListener('click', copySourceUrl);
   modal.addEventListener('click', e => { if (e.target.dataset.close === 'true') closePlayer(); });
   document.addEventListener('keydown', e => {

@@ -4,6 +4,7 @@
 - `index.html`：画面
 - `style.css`：見た目とスマートフォン対応
 - `script.js`：JSON読み込み、検索、分類、再生
+- `analytics.js`：アクセス解析（Google Analytics 4）の同意管理とイベント送信。全ページで読み込みます（下の「アクセス解析」参照）
 - `videos.json`：動画情報（編集するのは主にここ）
 - `about.html`・`copyright.html`・`privacy.html`・`removal.html`：案内ページ（このサイトについて／掲載・著作権について／プライバシーポリシー／削除・修正依頼）。フッターから移動できます。機能や外部サービスとの通信を変えたときは `privacy.html` も更新してください。
 
@@ -25,6 +26,27 @@ Pythonがインストール済みなら、このフォルダでターミナル�
 - トップ（カテゴリーから探す）：検索欄、「カテゴリーから探す／お気に入り」の切り替え（お気に入りは各カテゴリー見出しの肉球マークで登録）、カテゴリー別の動画（各4件まで）。カテゴリーは `videos.json` から自動生成され、未閲覧のカテゴリーが上に表示されます。
 - 詳細リスト：「すべて見る」や検索で表示。カテゴリー・プラットフォーム（YouTube／TikTok）・キーワードを組み合わせて絞り込めます。
 - お気に入りとカテゴリー閲覧履歴は、ブラウザの localStorage に保存されます（端末・ブラウザごと。`videos.json` には書き込みません）。
+
+## アクセス解析（Google Analytics 4）
+- 測定ID：`G-3X0RTR0NWF`（`analytics.js` の `MEASUREMENT_ID`）。Googleタグ（gtag.js）を使い、Google Tag Manager は使いません。
+- **利用者が同意パネルで「許可する」を選んだ場合だけ** Googleタグを読み込みます。未選択・「許可しない」・localStorage が使えない環境では、Googleへの通信は一切発生しません。同意前の操作をあとから送ることもしません。
+- 選択は localStorage の `catpov:analytics-consent:v1` に保存します（お気に入り等の `catpov:prefs:v1` とは別）。フッターの「アクセス解析の設定」（`data-analytics-settings` を付けたボタン）から変更できます。撤回するとその時点から送信を止め、`_ga` で始まるCookieを削除します（送信済みのデータは消えません）。
+- `allow_google_signals: false`、`allow_ad_personalization_signals: false`、広告関連の同意は常に `denied`。ユーザーIDは使いません。解析用Cookieの有効期限は約13か月。
+- **page_view** はGoogleタグが読み込み時に自動で1回送ります（このタグでは `send_page_view: false` でも止まらないため、独自の page_view は送りません）。GoogleタグはURLの `#` 以降を送らないため、`#list?q=…` に入る検索語句は送信されません。さらに、タグを読み込む前に `utm_*` 以外のクエリ（`?〜`）をアドレスから取り除きます。
+- イベントの送信は `window.catpovAnalytics.track()`（`script.js` では `track()`）に一本化しています。`analytics.js` の `EVENTS` に書いたイベント名・パラメーターしか送れません。タイトル・投稿者名・動画URL・検索語句は送りません。
+- `privacy.html` の「アクセス解析（Google Analytics）」は、この実装と一致させてください。イベントや送る情報を変えたときは必ず更新します。
+
+| イベント | 目的 | 発火条件 | パラメーター |
+|---|---|---|---|
+| `video_open` | 人気動画の把握 | 動画カード・一覧の行を押して再生画面を開いたとき（実際の再生開始ではない） | `video_id`（videos.json の `id`、文字列）、`platform`（YouTube／TikTok）、`category`、`section` |
+| `category_open` | 人気カテゴリーの把握 | 「すべて見る」または詳細一覧のカテゴリーボタンでカテゴリーの一覧を開いたとき（同じカテゴリーを開き直したとき・スクロールで表示されただけのときは送らない） | `category` |
+| `search_used` | 検索の利用状況 | 検索欄の入力が1.5秒止まったとき、またはEnter・入力欄を離れたとき。同じ語句では1回だけ | `result_count`（結果の件数。語句は送らない） |
+| `discovery_shuffle` | 今日の発見の利用状況 | 「別の動画を発見する」を押したとき | なし |
+| `video_outbound_click` | 元動画への移動 | カード・一覧の「元動画を見る」、再生画面の「YouTubeで見る／TikTokで見る」を押したとき | `video_id`、`platform`、`category`、`link_location`（card／list／player） |
+
+`section` の値：`discovery`（今日の発見）、`category_top`（トップのカテゴリー一覧）、`favorites_top`（お気に入り表示）、`category_list`（カテゴリーの詳細一覧）、`search_results`（検索結果）、`all_list`（すべての動画）。
+
+GA4管理画面の「カスタム定義」に、イベントスコープのカスタムディメンションとして `video_id`・`platform`・`category`・`section`・`link_location` を、カスタム指標として `result_count` を登録するとレポートで使えます。拡張計測機能は「離脱クリック」「サイト内検索」「動画エンゲージメント」「フォームの操作」「ファイルのダウンロード」と、ページビューの詳細設定「ブラウザの履歴イベントに基づくページの変更」をオフにしてください（独自イベントとの二重計測や、動画URLなどの送信を防ぐため）。
 
 ## 動画を追加する
 `videos.json` の配列に次のオブジェクトを追加します。**最後以外のオブジェクトにはカンマが必要**です。
