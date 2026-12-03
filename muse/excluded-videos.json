@@ -21,5 +21,14 @@
     "video_key": "YouTube:0AxFfEgIQFY",
     "removed_on": "2026-12-02",
     "reason": "ユーザーの依頼により一覧から削除（元動画が見つからないため。YouTube公式oEmbedも404）"
+  },
+  {
+    "former_id": 57,
+    "title": "GoPro on a Cat Left Home Alone",
+    "url": "https://www.youtube.com/watch?v=Phtb6nZWiW0",
+    "video_key": "YouTube:Phtb6nZWiW0",
+    "youtube_video_id": "Phtb6nZWiW0",
+    "removed_on": "2026-12-04",
+    "reason": "ユーザーの依頼により一覧から削除（猫装着カメラの記録映像ではなく、猫の行動をユーモラスに演出した作品のため、掲載趣旨と異なる）"
   }
 ]
