@@ -1,8 +1,8 @@
 'use strict';
 /*
  * CAT POV アクセス解析（Google Analytics 4）
- * ★ 現在は一時停止中（ANALYTICS_PAUSED = true）。Googleタグを読み込まず、同意パネルも表示しない。
- *   停止中は、停止前の同意の記録と解析用Cookie（_ga〜）を削除する。再開の手順は README.md の「アクセス解析」を参照。
+ * ★ 2026年12月4日に計測を再開（ANALYTICS_PAUSED = false）。一時停止（12月3日〜4日）前の同意（版 1）は引き継がず、改めて確認する。
+ *   再び停止する場合は ANALYTICS_PAUSED = true にする（手順は README.md の「アクセス解析」を参照）。
  * - 利用者が「許可する」を選ぶまで、Googleタグ（gtag.js）を読み込まず、何も送信しない（同意前の操作をあとから送ることもしない）。
  * - 設定はブラウザの localStorage（catpov:analytics-consent:v1）に保存。お気に入り等の catpov:prefs:v1 とは別。
  *   localStorage が使えない環境では「同意なし」として扱い、計測しない。
@@ -13,9 +13,9 @@
  * イベントの一覧と設定方法は README.md の「アクセス解析」を参照。
  */
 (() => {
-  // 計測の一時停止（2026年12月3日〜）。true の間は Google Analytics と一切通信しない。
-  // 再開するときは false にし、privacy.html と README.md を実際の状態に合わせて更新する
-  const ANALYTICS_PAUSED = true;
+  // 計測の一時停止スイッチ（2026年12月3日〜4日は true で停止していた）。true の間は Google Analytics と一切通信しない。
+  // 停止・再開するときは、privacy.html と README.md も実際の状態に合わせて更新する
+  const ANALYTICS_PAUSED = false;
   const MEASUREMENT_ID = 'G-3X0RTR0NWF';
   const CONSENT_KEY = 'catpov:analytics-consent:v1';
   // 同意の記録の版。停止前の同意（v: 1）は使わず、再開後に改めて確認する
@@ -135,6 +135,19 @@
     for (const el of document.querySelectorAll('[data-analytics-settings]')) (el.closest('li') || el).hidden = true;
   }
 
+  // 停止前の同意の記録（版が違うもの）は引き継がない：記録と、そのとき保存された解析用Cookieを削除して改めて確認する
+  function discardOldConsent() {
+    if (!canStore) return;
+    try {
+      const raw = localStorage.getItem(CONSENT_KEY);
+      if (raw === null) return;
+      const data = JSON.parse(raw);
+      if (data && data.v === CONSENT_VERSION) return;
+    } catch { /* 読めない記録も古いものとして削除する */ }
+    try { localStorage.removeItem(CONSENT_KEY); } catch { /* 削除できなくても、版が違うため使われない */ }
+    clearAnalyticsCookies();
+  }
+
   function track(name, params = {}) {
     try {
       if (ANALYTICS_PAUSED || tagState !== 'on' || readChoice() !== 'granted' || !(name in EVENTS)) return;
@@ -239,6 +252,7 @@
 
   function init() {
     if (ANALYTICS_PAUSED) { pause(); return; }
+    discardOldConsent();
     for (const el of document.querySelectorAll('[data-analytics-settings]')) {
       el.addEventListener('click', (e) => { e.preventDefault(); showPanel({ fromSettings: true }); });
     }
