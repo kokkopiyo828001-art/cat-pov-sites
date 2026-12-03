@@ -32,6 +32,7 @@ Pythonがインストール済みなら、このフォルダでターミナル�
 - **利用者が同意パネルで「許可する」を選んだ場合だけ** Googleタグを読み込みます。未選択・「許可しない」・localStorage が使えない環境では、Googleへの通信は一切発生しません。同意前の操作をあとから送ることもしません。
 - 選択は localStorage の `catpov:analytics-consent:v1` に保存します（お気に入り等の `catpov:prefs:v1` とは別）。フッターの「アクセス解析の設定」（`data-analytics-settings` を付けたボタン）から変更できます。撤回するとその時点から送信を止め、`_ga` で始まるCookieを削除します（送信済みのデータは消えません）。
 - `allow_google_signals: false`、`allow_ad_personalization_signals: false`、広告関連の同意は常に `denied`。ユーザーIDは使いません。解析用Cookieの有効期限は約13か月。
+- このGoogleタグは `gtag/js?id=` の読み込みだけで自動設定され、ページ内の `gtag('config', …)` の指定は無視されます（タグ設定「ページ上の設定の重複インスタンスを無視する」）。そのため設定は `gtag('set', …)` で渡しています（実際の通信で反映を確認済み）。
 - **page_view** はGoogleタグが読み込み時に自動で1回送ります（このタグでは `send_page_view: false` でも止まらないため、独自の page_view は送りません）。GoogleタグはURLの `#` 以降を送らないため、`#list?q=…` に入る検索語句は送信されません。さらに、タグを読み込む前に `utm_*` 以外のクエリ（`?〜`）をアドレスから取り除きます。
 - イベントの送信は `window.catpovAnalytics.track()`（`script.js` では `track()`）に一本化しています。`analytics.js` の `EVENTS` に書いたイベント名・パラメーターしか送れません。タイトル・投稿者名・動画URL・検索語句は送りません。
 - `privacy.html` の「アクセス解析（Google Analytics）」は、この実装と一致させてください。イベントや送る情報を変えたときは必ず更新します。

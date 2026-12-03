@@ -79,13 +79,15 @@
       window.dataLayer.catpovReady = true;
       // 広告関連は使わない。解析用の保存だけを許可（ここに来るのは利用者が許可した場合だけ）
       gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
-      gtag('js', new Date());
-      gtag('config', MEASUREMENT_ID, {
+      // このGoogleタグは gtag.js?id= の読み込みだけで自動設定され、ページ内の gtag('config') の指定は無視される
+      // （「ページ上の設定の重複インスタンスを無視する」）。そのため設定は、無視されない gtag('set') で渡す
+      gtag('set', {
         allow_google_signals: false,         // Googleシグナル（年齢・性別の推定など）を使わない
         allow_ad_personalization_signals: false,
         cookie_expires: COOKIE_DAYS * 24 * 60 * 60,
         cookie_flags: 'SameSite=Lax;Secure',
       });
+      gtag('js', new Date());
       const script = document.createElement('script');
       script.async = true;
       script.src = `https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`;
