@@ -201,7 +201,7 @@ function rescueOrder(list, random = Math.random) {
   }
   const interleaved = [];
   for (const rank of [...ranks.keys()].sort((a, b) => a - b)) {
-    const queues = [...ranks.get(rank).values()];
+    const queues = shuffleWith([...ranks.get(rank).values()], random); // 投稿元の順番も独立にくじ引き（動画の多い投稿元が先に来やすくならない）
     while (queues.some(q => q.length)) for (const q of queues) if (q.length) interleaved.push(q.shift());
   }
   const head = [];
