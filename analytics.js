@@ -1,6 +1,8 @@
 'use strict';
 /*
  * CAT POV アクセス解析（Google Analytics 4）
+ * ★ 現在は一時停止中（ANALYTICS_PAUSED = true）。Googleタグを読み込まず、同意パネルも表示しない。
+ *   停止中は、停止前の同意の記録と解析用Cookie（_ga〜）を削除する。再開の手順は README.md の「アクセス解析」を参照。
  * - 利用者が「許可する」を選ぶまで、Googleタグ（gtag.js）を読み込まず、何も送信しない（同意前の操作をあとから送ることもしない）。
  * - 設定はブラウザの localStorage（catpov:analytics-consent:v1）に保存。お気に入り等の catpov:prefs:v1 とは別。
  *   localStorage が使えない環境では「同意なし」として扱い、計測しない。
@@ -11,8 +13,13 @@
  * イベントの一覧と設定方法は README.md の「アクセス解析」を参照。
  */
 (() => {
+  // 計測の一時停止（2026年12月3日〜）。true の間は Google Analytics と一切通信しない。
+  // 再開するときは false にし、privacy.html と README.md を実際の状態に合わせて更新する
+  const ANALYTICS_PAUSED = true;
   const MEASUREMENT_ID = 'G-3X0RTR0NWF';
   const CONSENT_KEY = 'catpov:analytics-consent:v1';
+  // 同意の記録の版。停止前の同意（v: 1）は使わず、再開後に改めて確認する
+  const CONSENT_VERSION = 2;
   const COOKIE_DAYS = 395; // 解析用Cookieの有効期限（約13か月）
   // 送ってよいイベントとパラメーターだけを許可する（タイトル・投稿者名・URL・検索語句などは送らない）
   const EVENTS = {
@@ -42,13 +49,13 @@
     if (!canStore) return null;
     try {
       const data = JSON.parse(localStorage.getItem(CONSENT_KEY) || 'null');
-      return data && (data.choice === 'granted' || data.choice === 'denied') ? data.choice : null;
+      return data && data.v === CONSENT_VERSION && (data.choice === 'granted' || data.choice === 'denied') ? data.choice : null;
     } catch { return null; }
   }
 
   function saveChoice(choice) {
     try {
-      localStorage.setItem(CONSENT_KEY, JSON.stringify({ v: 1, choice, at: new Date().toISOString().slice(0, 10) }));
+      localStorage.setItem(CONSENT_KEY, JSON.stringify({ v: CONSENT_VERSION, choice, at: new Date().toISOString().slice(0, 10) }));
       return readChoice() === choice;
     } catch { return false; }
   }
@@ -71,6 +78,7 @@
   function gtag() { window.dataLayer.push(arguments); } // eslint-disable-line prefer-rest-params
 
   function startTag() {
+    if (ANALYTICS_PAUSED) return; // 停止中は読み込まない
     window[`ga-disable-${MEASUREMENT_ID}`] = false;
     if (tagState === 'on' || tagState === 'failed') return;
     if (tagState === 'off' && !window.dataLayer?.catpovReady) {
@@ -105,6 +113,10 @@
     window[`ga-disable-${MEASUREMENT_ID}`] = true;
     if (window.dataLayer?.catpovReady) gtag('consent', 'update', { analytics_storage: 'denied' });
     if (tagState === 'on') tagState = 'off';
+    clearAnalyticsCookies();
+  }
+
+  function clearAnalyticsCookies() {
     const host = location.hostname;
     for (const pair of document.cookie.split(';')) {
       const name = pair.split('=')[0].trim();
@@ -115,9 +127,17 @@
     }
   }
 
+  // 停止中：Googleタグを読み込まず、停止前の同意の記録と解析用Cookieを削除し、設定ボタンを隠す
+  function pause() {
+    window[`ga-disable-${MEASUREMENT_ID}`] = true;
+    clearAnalyticsCookies();
+    try { localStorage.removeItem(CONSENT_KEY); } catch { /* 削除できなくても、版が違うため使われない */ }
+    for (const el of document.querySelectorAll('[data-analytics-settings]')) (el.closest('li') || el).hidden = true;
+  }
+
   function track(name, params = {}) {
     try {
-      if (tagState !== 'on' || readChoice() !== 'granted' || !(name in EVENTS)) return;
+      if (ANALYTICS_PAUSED || tagState !== 'on' || readChoice() !== 'granted' || !(name in EVENTS)) return;
       const clean = {};
       for (const key of EVENTS[name]) {
         const value = params[key];
@@ -218,6 +238,7 @@
   }
 
   function init() {
+    if (ANALYTICS_PAUSED) { pause(); return; }
     for (const el of document.querySelectorAll('[data-analytics-settings]')) {
       el.addEventListener('click', (e) => { e.preventDefault(); showPanel({ fromSettings: true }); });
     }
@@ -226,6 +247,6 @@
     else if (choice === null && canStore) showPanel();
   }
 
-  window.catpovAnalytics = { track, openSettings: () => showPanel({ fromSettings: true }) };
+  window.catpovAnalytics = { track, paused: ANALYTICS_PAUSED, openSettings: () => { if (!ANALYTICS_PAUSED) showPanel({ fromSettings: true }); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -5,6 +5,8 @@
   python tools/muse_import.py preview muse/inbox/<ファイル名>.json   # 確認だけ。videos.json は変更しない
   python tools/muse_import.py apply   muse/inbox/<ファイル名>.json   # 承認後に新規動画だけを追加
   python tools/muse_import.py check                                  # 現在の videos.json の点検
+  python tools/muse_import.py set-uploader-type --uploader "投稿元名" --type rescue_group \
+         --basis official_website --url https://...                  # 確認済みの投稿元の区分を登録
 
 分類:
   A 新規     … 既存に無い動画（追加候補）
@@ -36,6 +38,17 @@ UPLOADER_MAX = 100  # uploader（任意）：YouTubeのチャンネル名／TikT
 YOUTUBE_HOSTS = {'youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'}
 TIKTOK_HOSTS = {'tiktok.com', 'www.tiktok.com', 'm.tiktok.com'}
 YT_ID = re.compile(r'^[A-Za-z0-9_-]{11}$')
+
+# 投稿元の区分（任意項目 uploader_type。tagging-rules.md の「6. 投稿元の区分」）。数字は「保護猫・シェルター」での優先度
+UPLOADER_TYPES = {'shelter': 1, 'rescue_group': 2, 'individual_rescuer': 3, 'general': 4}
+UPLOADER_TYPE_LABELS = {'shelter': 'シェルター運営', 'rescue_group': '保護団体', 'individual_rescuer': '個人で保護活動', 'general': '一般投稿者'}
+CONFIRMED_TYPES = ('shelter', 'rescue_group', 'individual_rescuer')  # 確認の記録（uploader_check）が必要な区分
+CHECK_BASES = {'official_profile': '投稿元の公式プロフィール', 'official_website': '公式Webサイト', 'activity_page': '活動紹介ページ'}
+RESCUE_CATEGORY = '保護猫・シェルター'
+CAFE_CATEGORY = '猫カフェ'
+# 新しい2カテゴリーの候補かもしれない言葉（見つかっても自動では分類せず、人間の確認に回す）
+RESCUE_HINTS = ('保護猫', '保護施設', '保護団体', '保護活動', 'シェルター', '譲渡', '里親', 'shelter', 'rescue', 'foster', 'adopt')
+CAFE_HINTS = ('猫カフェ', 'ねこカフェ', 'ネコカフェ', 'cat cafe', 'cat café', 'catcafe')
 
 for stream in (sys.stdout, sys.stderr):
     try:
@@ -256,6 +269,90 @@ def check_uploader(item, url):
     return value, [], human
 
 
+# ---------- 投稿元の区分（uploader_type・任意項目） ----------
+DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+
+
+def check_uploader_check(check):
+    """uploader_check（確認の記録）の問題点のリストを返す。"""
+    if not isinstance(check, dict):
+        return ['uploader_check はオブジェクトにしてください']
+    problems = []
+    if set(check) - {'basis', 'checked', 'url'}:
+        problems.append(f'uploader_check に未対応の項目があります: {sorted(set(check) - {"basis", "checked", "url"})}')
+    if check.get('basis') not in CHECK_BASES:
+        problems.append(f'uploader_check.basis は {"／".join(CHECK_BASES)} のいずれかにしてください')
+    checked = check.get('checked')
+    try:
+        if not (isinstance(checked, str) and DATE.match(checked)):
+            raise ValueError
+        if datetime.date.fromisoformat(checked) > datetime.date.today():
+            problems.append('uploader_check.checked が未来の日付です')
+    except ValueError:
+        problems.append('uploader_check.checked は確認日（YYYY-MM-DD）にしてください')
+    url = check.get('url')
+    if not (isinstance(url, str) and urlparse(url).scheme == 'https' and urlparse(url).hostname and not CONTROL.search(url)):
+        problems.append('uploader_check.url は確認したページの https のURLにしてください')
+    return problems
+
+
+def check_uploader_type(v):
+    """既存動画の uploader_type / uploader_check の問題点のリストを返す。"""
+    if 'uploader_type' not in v:
+        return ['uploader_check がありますが uploader_type がありません'] if 'uploader_check' in v else []
+    kind = v['uploader_type']
+    if kind not in UPLOADER_TYPES:
+        return [f'uploader_type「{kind}」は未対応です（{"／".join(UPLOADER_TYPES)}。未確認の場合は項目を書かない）']
+    if kind not in CONFIRMED_TYPES:
+        return []
+    problems = []
+    if not (isinstance(v.get('uploader'), str) and v['uploader'].strip()):
+        problems.append('投稿者（uploader）が未確認の動画に、投稿元の区分は登録できません')
+    if 'uploader_check' not in v:
+        problems.append(f'uploader_type「{kind}」には確認の記録（uploader_check）が必要です')
+    else:
+        problems += check_uploader_check(v['uploader_check'])
+    return problems
+
+
+def category_hints(item):
+    """タイトル・説明文・タグから、新しい2カテゴリーの候補かを調べる。(rescue, cafe) を返す。"""
+    tags = item.get('tags') if isinstance(item.get('tags'), list) else []
+    text = norm_tag(' '.join(str(x) for x in [item.get('title', ''), item.get('description', ''), *tags]))
+    return any(norm_tag(h) in text for h in RESCUE_HINTS), any(norm_tag(h) in text for h in CAFE_HINTS)
+
+
+def category_review(item, rules):
+    """新しい2カテゴリーに関わる、人間が確認すべき点のリストを返す（分類はツールでは確定しない）。"""
+    category = item.get('category')
+    rescue, cafe = category_hints(item)
+    notes = []
+    if category == RESCUE_CATEGORY:
+        notes.append('「保護猫・シェルター」: 保護猫施設・シェルター・保護猫カフェでの撮影、または保護・譲渡の活動に関わる動画か（タイトル・説明文・映像・投稿元の公式情報で確認）')
+    elif category == CAFE_CATEGORY:
+        notes.append('「猫カフェ」: 猫カフェの店内で撮影された動画か')
+        if rescue:
+            notes.append('保護猫に関わる言葉があります。保護猫カフェなら「保護猫・シェルター」にする（「猫カフェ」はタグで表す）')
+    else:
+        if rescue:
+            notes.append(f'保護猫に関わる言葉があります。「{RESCUE_CATEGORY}」の候補かもしれません（推測で決めず、動画ページで確認）')
+        if cafe:
+            notes.append(f'猫カフェに関わる言葉があります。「{CAFE_CATEGORY}」または「{RESCUE_CATEGORY}」（保護猫カフェ）の候補かもしれません')
+    if notes:
+        notes.append('猫の目線（POV）の動画か。POVではない活動紹介動画は、現在の掲載方針の対象外（掲載するかはユーザーが判断）')
+    return notes
+
+
+def muse_uploader_type_note(item):
+    """Museのデータに投稿元の区分が入っていた場合の注意（自動では登録しない）。"""
+    if 'uploader_type' not in item and 'uploader_check' not in item:
+        return None
+    kind = item.get('uploader_type')
+    label = UPLOADER_TYPE_LABELS.get(kind, str(kind))
+    return (f'Museの投稿元の区分「{label}」は登録しません。公式プロフィール・公式Webサイトなどで確認できた場合だけ、'
+            '取り込み後に set-uploader-type で登録してください')
+
+
 # ---------- 分類 ----------
 def build_context():
     videos, original_text = load_json(VIDEOS, 'videos.json')
@@ -273,6 +370,7 @@ def build_context():
         ids.append(v.get('id'))
         if 'uploader' in v and not (isinstance(v['uploader'], str) and v['uploader'].strip()):
             problems.append(f'既存 id {v.get("id")}: uploader は空でない文字列にしてください')
+        problems += [f'既存 id {v.get("id")}: {p}' for p in check_uploader_type(v)]
         key, _, why = identify(v.get('url'))
         if not key:
             problems.append(f'既存 id {v.get("id")}: {why}')
@@ -352,6 +450,8 @@ def classify(items, ctx):
                     notes.append('Museの投稿者情報が不正です（既存を優先し、変更しません）: ' + '・'.join(uploader_errors))
                 elif muse_uploader and muse_uploader != old.get('uploader'):
                     notes.append(f'投稿者の差分（自動では変更しません）: 既存「{old.get("uploader") or "未登録"}」→ Muse「{muse_uploader}」')
+                if 'uploader_type' in item and item.get('uploader_type') != old.get('uploader_type'):
+                    notes.append(muse_uploader_type_note(item))
                 entry['notes'] = notes
                 result['B'].append(entry)
             continue
@@ -369,8 +469,17 @@ def classify(items, ctx):
             continue
         entry['warnings'] = tag_warnings
         entry['human'] = tag_human
+        review = category_review(item, rules)
+        entry['category_review'] = bool(review)
+        entry['human'] += review
+        type_note = muse_uploader_type_note(item)
+        if type_note:
+            entry['human'].append(type_note)
         if item.get('category') not in {v.get('category') for v in ctx['videos'] if isinstance(v, dict)}:
-            entry['human'].append(f'新しいカテゴリー「{item.get("category")}」（トップに新しいセクションが増えます）')
+            if rules is not None:
+                entry['human'].append(f'「{item.get("category")}」カテゴリーの最初の動画になります')
+            else:
+                entry['human'].append(f'新しいカテゴリー「{item.get("category")}」（トップに新しいセクションが増えます）')
         if canonical != item['url']:
             entry['human'].append(f'URLを正規化して登録します: {item["url"]} → {canonical}')
         entry['new_id'] = next_id
@@ -420,7 +529,7 @@ def print_report(ctx, items, result, source):
             item = e['item'] if isinstance(e['item'], dict) else {}
             head = f'  {e["label"]}'
             if code == 'A':
-                head += f' → 新ID {e["new_id"]}'
+                head += f' → 新ID {e["new_id"]}' + ('  【分類の確認が必要】' if e.get('category_review') else '')
             if code == 'B':
                 head += f' = 既存 id {e["existing"].get("id")}'
             print(f'{head}  [{item.get("category", "?")}] {item.get("title", "(タイトルなし)")}')
@@ -437,6 +546,10 @@ def print_report(ctx, items, result, source):
             for h in e.get('human', []):
                 print(f'      ？ 人間の確認: {h}')
     if result['A']:
+        review = [e['label'] for e in result['A'] if e.get('category_review')]
+        if review:
+            print(f'\n【分類の確認が必要な新規候補】{len(review)}件: {"、".join(review)}')
+            print('  保護猫・シェルター／猫カフェに関わる候補です。分類はツールでは確定しません。承認の前に動画ページで確認してください。')
         print('\n※ タグや内容が映像と合っているかは、このツールでは確認できません（動画ページでの確認が必要です）。')
     print('\nこのプレビューでは videos.json を変更していません。')
 
@@ -497,16 +610,103 @@ def cmd_apply(args):
     return 0
 
 
+def uploader_type_warnings(videos):
+    """同じ投稿元で区分が食い違う動画を報告する（取り込みは止めない）。"""
+    types = {}
+    for v in videos:
+        if isinstance(v, dict) and isinstance(v.get('uploader'), str) and v['uploader'].strip():
+            types.setdefault(v['uploader'], {}).setdefault(v.get('uploader_type', '未確認'), []).append(v.get('id'))
+    return [f'投稿元「{name}」の区分が動画によって違います: ' + '／'.join(f'{k}: id {ids}' for k, ids in kinds.items())
+            for name, kinds in types.items() if len(kinds) > 1]
+
+
 def cmd_check(args):
     ctx = build_context()
     print(f'videos.json: {len(ctx["videos"])}件 / 次に発行するID: {ctx["next_id"]}')
     print(rules_summary(ctx['rules']))
+    videos = [v for v in ctx['videos'] if isinstance(v, dict)]
+    categories = list(ctx['rules']['categories']) if ctx['rules'] else []
+    categories += [c for c in dict.fromkeys(v.get('category') for v in videos) if c not in categories]
+    print('カテゴリー別: ' + '／'.join(f'{c} {sum(v.get("category") == c for v in videos)}件' for c in categories))
+    typed = [v for v in videos if v.get('uploader_type') in CONFIRMED_TYPES]
+    print(f'投稿元の区分（確認済み）: {len(typed)}件' + (' — ' + '／'.join(
+        f'{UPLOADER_TYPE_LABELS[k]} {sum(v.get("uploader_type") == k for v in typed)}件' for k in CONFIRMED_TYPES) if typed else '（ほかは未確認として表示）'))
+    for w in uploader_type_warnings(videos):
+        print(f'[△] {w}')
     if ctx['problems']:
         print('[!] 注意点:')
         for p in ctx['problems']:
             print(f'  - {p}')
         return 1
     print('問題は見つかりませんでした。')
+    return 0
+
+
+def cmd_set_uploader_type(args):
+    """確認できた投稿元の区分を、その投稿元（uploader が完全に一致する動画すべて）に登録する。ほかの項目は変更しない。"""
+    ctx = build_context()
+    if ctx['problems']:
+        print('[中止] 現在の videos.json に問題があるため変更しません。先に解決してください。')
+        for p in ctx['problems']:
+            print(f'  - {p}')
+        return 2
+    if dump_like(ctx['videos'], ctx['text']) != ctx['text']:
+        raise StopImport('videos.json の書式を保ったまま書き出せないため中止しました（手作業で整形されている可能性があります）')
+    name = args.uploader.strip()
+    targets = [i for i, v in enumerate(ctx['videos']) if isinstance(v, dict) and v.get('uploader') == name]
+    if not targets:
+        raise StopImport(f'投稿者（uploader）が「{name}」の動画はありません（完全一致で探します。投稿者未確認の動画には登録できません）')
+    if args.type == 'unverified':
+        check = None
+    elif args.type in CONFIRMED_TYPES:
+        if not (args.basis and args.url):
+            raise StopImport(f'区分「{args.type}」の登録には --basis と --url（確認したページ）が必要です')
+        check = {'basis': args.basis, 'checked': args.checked or datetime.date.today().isoformat(), 'url': args.url.strip()}
+        problems = check_uploader_check(check)
+        if problems:
+            raise StopImport('確認の記録に問題があります: ' + '・'.join(problems))
+    else:  # general：確認の記録は任意
+        check = None
+    updated = []
+    for i, v in enumerate(ctx['videos']):
+        if i not in targets:
+            updated.append(v)
+            continue
+        record = {k: val for k, val in v.items() if k not in ('uploader_type', 'uploader_check')}
+        if args.type != 'unverified':
+            record['uploader_type'] = args.type
+            if check:
+                record['uploader_check'] = dict(check)
+        updated.append(dict(sorted(record.items())))  # 既存データと同じアルファベット順のキー
+    # 安全確認：区分以外の項目・件数・順番が変わっていない
+    strip = lambda v: {k: val for k, val in v.items() if k not in ('uploader_type', 'uploader_check')} if isinstance(v, dict) else v
+    assert [strip(v) for v in updated] == [strip(v) for v in ctx['videos']]
+    for i in targets:
+        problems = check_uploader_type(updated[i])
+        if problems:
+            raise StopImport('登録内容に問題があります: ' + '・'.join(problems))
+    label = '未確認（区分を削除）' if args.type == 'unverified' else UPLOADER_TYPE_LABELS[args.type]
+    print(f'投稿元「{name}」の動画 {len(targets)}件 に区分「{label}」を設定します: id {", ".join(str(ctx["videos"][i].get("id")) for i in targets)}')
+    if check:
+        print(f'  確認方法: {CHECK_BASES[check["basis"]]}／確認日: {check["checked"]}／確認先: {check["url"]}')
+    if updated == ctx['videos']:
+        print('変更はありません。videos.json は変更していません。')
+        return 0
+    if not args.yes:
+        print('\n確認だけ行いました（videos.json は変更していません）。登録するには --yes を付けて実行してください。')
+        return 0
+    BACKUPS.mkdir(parents=True, exist_ok=True)
+    backup = BACKUPS / f'videos-{datetime.datetime.now().strftime("%Y%m%d-%H%M%S")}-uploader-type.json'
+    shutil.copy2(VIDEOS, backup)
+    fd, tmp = tempfile.mkstemp(dir=ROOT, suffix='.json')
+    with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(dump_like(updated, ctx['text']))
+    os.replace(tmp, VIDEOS)
+    check_data, _ = load_json(VIDEOS, 'videos.json')
+    if check_data != updated:
+        shutil.copy2(backup, VIDEOS)
+        raise StopImport('書き込み後の確認に失敗したため、バックアップから元に戻しました')
+    print(f'[完了] 登録しました。バックアップ: {backup.relative_to(ROOT)}')
     return 0
 
 
@@ -521,6 +721,14 @@ def main(argv=None):
     p.set_defaults(func=cmd_apply)
     p = sub.add_parser('check', help='現在の videos.json を点検')
     p.set_defaults(func=cmd_check)
+    p = sub.add_parser('set-uploader-type', help='確認できた投稿元の区分を登録（--yes がなければ確認だけ）')
+    p.add_argument('--uploader', required=True, help='videos.json の uploader と完全に一致する投稿元名')
+    p.add_argument('--type', required=True, choices=[*UPLOADER_TYPES, 'unverified'], help='unverified は区分を削除')
+    p.add_argument('--basis', choices=list(CHECK_BASES), help='確認方法')
+    p.add_argument('--url', help='確認した公式ページのURL（https）')
+    p.add_argument('--checked', help='確認日 YYYY-MM-DD（省略時は今日）')
+    p.add_argument('--yes', action='store_true', help='実際に videos.json を変更する')
+    p.set_defaults(func=cmd_set_uploader_type)
     args = parser.parse_args(argv)
     try:
         return args.func(args)

@@ -4,7 +4,7 @@
 - `index.html`：画面
 - `style.css`：見た目とスマートフォン対応
 - `script.js`：JSON読み込み、検索、分類、再生
-- `analytics.js`：アクセス解析（Google Analytics 4）の同意管理とイベント送信。全ページで読み込みます（下の「アクセス解析」参照）
+- `analytics.js`：アクセス解析（Google Analytics 4）の同意管理とイベント送信。全ページで読み込みます。**現在は一時停止中**です（下の「アクセス解析」参照）
 - `videos.json`：動画情報（編集するのは主にここ）
 - `about.html`・`copyright.html`・`privacy.html`・`removal.html`：案内ページ（このサイトについて／掲載・著作権について／プライバシーポリシー／削除・修正依頼）。フッターから移動できます。機能や外部サービスとの通信を変えたときは `privacy.html` も更新してください。
 
@@ -23,11 +23,27 @@
 Pythonがインストール済みなら、このフォルダでターミナルを開き `python -m http.server 8000` を実行し、ブラウザーで `http://localhost:8000` にアクセスしてください。
 
 ## 画面構成
-- トップ（カテゴリーから探す）：検索欄、「カテゴリーから探す／お気に入り」の切り替え（お気に入りは各カテゴリー見出しの肉球マークで登録）、カテゴリー別の動画（各4件まで）。カテゴリーは `videos.json` から自動生成され、未閲覧のカテゴリーが上に表示されます。
+- トップ（カテゴリーから探す）：検索欄、「カテゴリーから探す／お気に入り」の切り替え（お気に入りは各カテゴリー見出しの肉球マークで登録）、カテゴリー別の動画（各4件まで）。
+  - カテゴリーは `script.js` の `CATEGORY_ORDER`（`muse/tagging-rules.md` の6カテゴリー：保護猫・シェルター／猫カフェ／散歩／冒険／室内／その他）です。動画が0件のカテゴリーも表示し、カードの代わりに「準備中」の案内を出します。定義にないカテゴリー名の動画があれば、その後ろに自動で追加されます。
+  - 並び順：`FEATURED_CATEGORIES`（保護猫・シェルター → 猫カフェ）を常に先頭に置き、その下は従来どおり未閲覧のカテゴリーが上（閲覧済みは最後に見てから長い順）。お気に入り表示でも同じ順です。
+  - 「保護猫・シェルター」の動画は、投稿元の区分（下の `uploader_type`）の優先度順に並べます（トップの4件と「すべて見る」の一覧）。同じ優先度の中では投稿元が交互になり、最初の4件はできるだけ異なる投稿元にします。同じ優先度の中の順番は、トップを開くたびに入れ替わります。
 - 詳細リスト：「すべて見る」や検索で表示。カテゴリー・プラットフォーム（YouTube／TikTok）・キーワードを組み合わせて絞り込めます。
 - お気に入りとカテゴリー閲覧履歴は、ブラウザの localStorage に保存されます（端末・ブラウザごと。`videos.json` には書き込みません）。
 
 ## アクセス解析（Google Analytics 4）
+
+### 現在は一時停止中（2026年12月3日〜）
+- `analytics.js` の `ANALYTICS_PAUSED = true` で停止しています。停止中は、同意済みの利用者が再訪問しても Googleタグを読み込まず、イベントも送りません（`track()` は何もしません）。同意パネルは表示せず、フッターの「アクセス解析の設定」は自動で非表示になります。
+- 停止中にサイトを開くと、停止前の同意の記録（`catpov:analytics-consent:v1`）と `_ga` で始まるCookieをブラウザ内で削除します（Googleとの通信はありません）。
+- YouTube・TikTok などの通信は従来どおりです。
+
+### 再開する手順
+1. `analytics.js` の `ANALYTICS_PAUSED` を `false` にする。同意の記録の版 `CONSENT_VERSION`（現在 2）により、停止前の同意（版 1）は使われず、全員に改めて確認の画面が表示されます。
+2. `privacy.html` の「アクセス解析（Google Analytics）」と「外部サービスとの通信」を、計測している状態の説明に戻す（Gitの履歴の `b583a98` 時点の記載が参考になります）。改定日も更新する。
+3. このREADMEの「現在は一時停止中」を更新する。
+4. 公開後、ブラウザの通信検査で、許可するまで Google への通信がないこと・許可後に計測されることを確認する。
+
+### 計測していたときの仕組み（再開時もこのまま使います）
 - 測定ID：`G-3X0RTR0NWF`（`analytics.js` の `MEASUREMENT_ID`）。Googleタグ（gtag.js）を使い、Google Tag Manager は使いません。
 - **利用者が同意パネルで「許可する」を選んだ場合だけ** Googleタグを読み込みます。未選択・「許可しない」・localStorage が使えない環境では、Googleへの通信は一切発生しません。同意前の操作をあとから送ることもしません。
 - 選択は localStorage の `catpov:analytics-consent:v1` に保存します（お気に入り等の `catpov:prefs:v1` とは別）。フッターの「アクセス解析の設定」（`data-analytics-settings` を付けたボタン）から変更できます。撤回するとその時点から送信を止め、`_ga` で始まるCookieを削除します（送信済みのデータは消えません）。
@@ -67,10 +83,32 @@ GA4管理画面の「カスタム定義」に、イベントスコープのカ�
 - `category`: 同じカテゴリー名の動画は同じ絞り込みボタンにまとまります。
 - `tags`: 検索対象になります。
 - `thumbnail`: 任意。HTTPSの画像URL。省略時はYouTubeの公式サムネイルを表示します。
+- `category`: `muse/tagging-rules.md` の6カテゴリーから選びます。保護猫カフェは「保護猫・シェルター」にし、「猫カフェ」はタグで表します。
 - `uploader`: 任意。投稿元のアカウント名。YouTubeはチャンネル名、TikTokは `@ユーザーID` を入れます。**確認できたものだけ**を登録し、推測で入れないでください。省略した動画は「投稿者未確認」と表示されます（再生や元動画リンクは通常どおり使えます）。
   - 投稿アカウントを表す情報で、著作権者本人であることを保証するものではありません。
   - YouTubeのチャンネル名は、YouTube公式のoEmbed（`https://www.youtube.com/oembed?format=json&url=動画URL` の `author_name`）で確認できます。
   - TikTokの公式oEmbedは投稿者情報を返さないため、ツールでは確認できません。動画ページで確認できた場合だけ `@ユーザーID` を登録してください（表示名とユーザーIDを混同しないでください）。
+- `uploader_type`・`uploader_check`: 任意。投稿元の保護活動の区分と、その確認の記録です（`muse/tagging-rules.md` の「6. 投稿元の区分」）。項目がない動画は「未確認」として通常どおり表示されます。
+  - `uploader_type`：`shelter`（シェルター運営・優先度1）／`rescue_group`（保護団体・2）／`individual_rescuer`（個人で保護活動・3）／`general`（一般投稿者・4）。未確認なら項目を書きません（優先度4）。
+  - `shelter`・`rescue_group`・`individual_rescuer` には `uploader_check`（`basis`：確認方法、`checked`：確認日、`url`：確認した公式ページ）が必要です。記録がそろっていない場合や、`uploader` がない動画では、サイトは未確認として扱います（区分を表示せず、優先もしません）。
+  - 動画カード・一覧・再生画面の投稿者の横に「シェルター運営」「保護団体」「個人で保護活動」と表示します。「認証済み」のような表現は使いません。`uploader_check.url` は将来、団体の公式ページへのリンクに使えるよう記録しています（現在は表示しません）。
+  - 手で書かず、`python tools/muse_import.py set-uploader-type` で登録してください（下記）。
+
+```json
+{
+  "category": "保護猫・シェルター",
+  "description": "動画の説明",
+  "id": 99,
+  "tags": ["猫カフェ", "猫同士の交流"],
+  "title": "動画のタイトル",
+  "uploader": "確認できたチャンネル名",
+  "uploader_check": { "basis": "official_website", "checked": "2026-12-03", "url": "https://example.org/about" },
+  "uploader_type": "rescue_group",
+  "url": "https://www.youtube.com/watch?v=XXXXXXXXXXX"
+}
+```
+（形式の説明用の架空の値です）
+
 - 動画カードと再生画面には、投稿者と「元動画を見る」（新しいタブで元のYouTube・TikTokページを開くリンク）を表示します。再生画面では元動画のURLを表示し、コピーできます。
 - TikTokのサムネイルは自動取得です。URLを追加するだけで、表示時にTikTok公式oEmbedへサムネイルURLを問い合わせ、返ってきた場合だけ表示します。返らない場合は代替画像（🐈＋TikTok表示）になります（2026年12月時点ではTikTokがサムネイルURLを返さないため、代替画像になります）。
   - TikTokのサムネイルURLは期限付きのため、`thumbnail` にコピーして保存しないでください。
@@ -95,7 +133,7 @@ Museが出力したJSON（`id` `title` `url` `category` `description` `tags` の
 ```
 python tools/muse_import.py preview muse/inbox/ファイル名.json   ← 確認だけ（何も変更しない）
 python tools/muse_import.py apply   muse/inbox/ファイル名.json   ← 新規動画だけを追加
-python tools/muse_import.py check                                ← 今の videos.json を点検
+python tools/muse_import.py check                                ← 今の videos.json を点検（カテゴリー別の件数も表示）
 ```
 
 ### 分類の意味
@@ -114,6 +152,23 @@ python tools/muse_import.py check                                ← 今の vide
 - `muse/tagging-rules.md` があると、その内容（カテゴリーの定義・推奨タグ一覧・表記ゆれの統一表・使わないタグ）を読み込んで検証します。定義外のカテゴリー、使わないタグ、統一前の表記は「要確認」、推奨タグ一覧にないタグや「首輪カメラ」の装着確認は「人間の確認」として表示します。ルールを変更すると次回のプレビューから自動で反映されます。タグが映像と合っているかは、ツールでは判断できないため人間が確認します。
 - `uploader`（投稿者）は任意項目です。ない動画や空の動画は「投稿者未確認」として登録されます（`uploader` のない古い形式のJSONもそのまま取り込めます）。文字列でない・改行を含む・100文字を超えるなどの不正な形式は「要確認」になります。TikTokで `@` のない名前（表示名の可能性）や、URLのユーザーIDと違う場合は「人間の確認」に表示します。重複動画の投稿者名が既存と違っても、報告するだけで既存は書き換えません。
 - `muse/inbox/` のJSONとバックアップはGitHubに公開されません（`.gitignore` で除外）。
+- **保護猫・シェルター／猫カフェ**：カテゴリーがこの2つの動画と、タイトル・説明文・タグに「保護猫」「シェルター」「譲渡」「rescue」「猫カフェ」などの言葉がある動画は、プレビューで「【分類の確認が必要】」と表示し、確認する点を「人間の確認」に出します。ツールは分類を自動で決めたり変えたりしません。POVではない活動紹介動画は、現在の掲載方針の対象外です（扱うかはユーザーが判断）。
+- Museのデータに `uploader_type`（投稿元の区分）が入っていても登録しません（提案として表示するだけ）。
+
+### 保護団体・シェルターの動画を追加するとき
+1. いつもどおり Muse のJSONを `preview` し、分類の確認点（撮影場所、POVかどうか）を動画ページで確認してから `apply` する。
+2. 投稿元の公式プロフィール・公式Webサイト・活動紹介ページで、シェルター運営・保護団体・個人の保護活動のどれに当たるかを確認する。確認できなければここで終わり（未確認のまま表示されます）。
+3. 区分を登録する。まず `--yes` なしで対象の動画を確認し、問題なければ `--yes` を付けて実行します。投稿者（`uploader`）が完全に一致する動画すべてに登録されます。
+   ```
+   python tools/muse_import.py set-uploader-type --uploader "チャンネル名" --type rescue_group --basis official_website --url https://（確認したページ）
+   python tools/muse_import.py set-uploader-type --uploader "チャンネル名" --type rescue_group --basis official_website --url https://（確認したページ） --yes
+   ```
+   - `--type`：`shelter`／`rescue_group`／`individual_rescuer`／`general`／`unverified`（区分を削除）
+   - `--basis`：`official_profile`（公式プロフィール）／`official_website`（公式Webサイト）／`activity_page`（活動紹介ページ）
+   - `--checked`：確認日（省略時は今日）
+   - 区分と確認の記録以外の項目は変更しません。変更前に `muse/backups/` へバックアップを保存します。
+4. `python tools/muse_import.py check` で問題がないことを確認し、サイトで表示順と区分の表示を確認してから commit・push する。
+- 確認先には公開されている公式ページだけを使い、個人の氏名・住所・連絡先などは記録しないでください。
 
 ### Museに渡すJSONの形式（投稿者つきの例）
 以下の名前やURLは形式の説明用の架空の値です。実際のデータには使わないでください。

@@ -31,6 +31,8 @@
   --icon-tree: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2.2c-2.5 0-4.5 1.8-4.8 4.1C5 6.9 3.4 8.9 3.4 11.2c0 2.7 2.2 4.8 4.9 4.8h2.4v5.8h2.6V16h2.4c2.7 0 4.9-2.1 4.9-4.8 0-2.3-1.6-4.3-3.8-4.9-.3-2.3-2.3-4.1-4.8-4.1z'/></svg>");
   --icon-box: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M6.6 10.2C6.6 8.1 7.6 6.3 9.1 5.3L8.8 1.8l3 2.3h.4l3-2.3-.3 3.5c1.5 1 2.5 2.8 2.5 4.9zM10 7.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm4 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z'/><path d='M2.6 11.4h18.8l-1 2.2H3.6z'/><path d='M4.4 14.6h15.2v5.8c0 .9-.7 1.6-1.6 1.6H6c-.9 0-1.6-.7-1.6-1.6z'/></svg>");
   --icon-fish: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M2.6 12c2.5-3.9 6.1-6 9.9-6 3.2 0 5.9 1.5 7.5 3.5L22.6 7v10l-2.6-2.5c-1.6 2-4.3 3.5-7.5 3.5-3.8 0-7.4-2.1-9.9-6zM7.9 10.1a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3z'/></svg>");
+  --icon-shelter: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M12 2.5 1.8 11.2l1.3 1.5 1.4-1.2V21h15v-9.5l1.4 1.2 1.3-1.5zM12 18.2l-3.6-3.4c-1-1-1.1-2.5-.1-3.4.9-.8 2.3-.7 3.1.2l.6.7.6-.7c.8-.9 2.2-1 3.1-.2 1 .9.9 2.4-.1 3.4z'/></svg>");
+  --icon-cafe: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M3.5 7.5h14v2.2h1.2a3.6 3.6 0 0 1 0 7.2h-1.6A7 7 0 0 1 10.5 20.5 7 7 0 0 1 3.5 13.5zm14 4.2v3.2h1.2a1.6 1.6 0 0 0 0-3.2zM2.5 21.5h17V23h-17zM5.4 7.5l1.4-3.1 2 3.1zm6.8 0 2-3.1 1.4 3.1z'/></svg>");
   --icon-camera: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M4.2 8 3.7 3.4l4 2.8h8.6l4-2.8L19.8 8c1 .5 1.7 1.6 1.7 2.8v7.4c0 1.8-1.4 3.2-3.2 3.2H5.7c-1.8 0-3.2-1.4-3.2-3.2v-7.4c0-1.2.7-2.3 1.7-2.8zM12 9.8a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 1.6c.9 1 1.3 2 1.3 2.9s-.4 1.9-1.3 2.9c-.9-1-1.3-2-1.3-2.9s.4-1.9 1.3-2.9z'/></svg>");
   --icon-shuffle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7h3.2c2.1 0 3.3 1 4.4 2.7l2.8 4.6c1.1 1.7 2.3 2.7 4.4 2.7H20'/><path d='M3 17h3.2c1.5 0 2.6-.5 3.5-1.5M14.3 8.5c.9-1 2-1.5 3.5-1.5H20'/><path d='M17.6 4.6 20 7l-2.4 2.4M17.6 14.6 20 17l-2.4 2.4'/></svg>");
   --ear-l: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 22'><path d='M0 22C1.2 15 3.2 7.6 5.8 2.6 6.9.4 9-.2 10.8 1.3 15.6 5.2 21 12 28 22z'/></svg>");
@@ -50,7 +52,9 @@
   --cat-icon: var(--icon-paw);
 }
 
-/* カテゴリーごとの色とアイコン（tagging-rules.md の4カテゴリー） */
+/* カテゴリーごとの色とアイコン（tagging-rules.md の6カテゴリー） */
+[data-category="保護猫・シェルター"] { --cat-main: #3e9a8c; --cat-soft: #d2ece7; --cat-ink: #1d6156; --cat-icon: var(--icon-shelter); }
+[data-category="猫カフェ"] { --cat-main: #9a72b8; --cat-soft: #eadff3; --cat-ink: #63407e; --cat-icon: var(--icon-cafe); }
 [data-category="散歩"] { --cat-main: #6f9a50; --cat-soft: #dcebc9; --cat-ink: #3e6a28; --cat-icon: var(--icon-leaf); }
 [data-category="冒険"] { --cat-main: #e3802f; --cat-soft: #fad9bc; --cat-ink: #9a4a14; --cat-icon: var(--icon-tree); }
 [data-category="室内"] { --cat-main: #dc6b82; --cat-soft: #f8d3db; --cat-ink: #a23552; --cat-icon: var(--icon-box); }
@@ -278,6 +282,9 @@ body.modal-open { overflow: hidden; }
 .star-button.on::before { -webkit-mask-image: var(--icon-paw); mask-image: var(--icon-paw); }
 .star-button:active { transform: scale(.88); }
 .category-head .see-all { margin-left: auto; }
+/* 動画が0件のカテゴリー：カードは作らず案内だけ */
+.category-section.is-empty .category-head { margin-bottom: 10px; }
+.category-empty { margin: 0; padding: 14px 16px; border: 2px dashed var(--cat-soft); border-radius: var(--radius); background: rgba(255, 255, 255, .55); font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .category-section .see-all { border-color: var(--cat-ink); color: var(--cat-ink); box-shadow: 0 3px 0 var(--cat-ink); }
 .category-section .see-all:active { box-shadow: 0 1px 0 var(--cat-ink); }
 .category-section .see-all::after { content: "›"; font-size: 17px; line-height: 1; margin-top: -2px; }
@@ -307,6 +314,11 @@ body.modal-open { overflow: hidden; }
 .uploader-platform { flex: none; padding: 0 6px; border-radius: 999px; background: var(--cream-deep); font-size: 10px; font-weight: 800; line-height: 1.7; letter-spacing: .02em; color: #8a7666; }
 .uploader-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .video-uploader.is-unknown .uploader-name { font-weight: 500; color: #a3917f; }
+/* 投稿元の区分（確認済みの場合だけ。「認証」を示すものではない） */
+.video-uploader.has-type { flex-wrap: wrap; row-gap: 4px; }
+.video-uploader.has-type .uploader-name { flex: 1 1 0; }
+.uploader-type-row { display: flex; flex-basis: 100%; min-width: 0; }
+.uploader-type { flex: none; padding: 0 6px; border: 1px solid #a9d6cd; border-radius: 999px; background: #eef8f5; font-size: 10px; font-weight: 800; line-height: 1.6; color: #1d6156; }
 .video-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin: 0 12px 12px; }
 /* 元動画へのリンク（新しいタブ・外部リンクのアイコン付き） */
 .source-link {
@@ -424,6 +436,10 @@ body.modal-open { overflow: hidden; }
 .row-meta {
   position: absolute; left: calc(var(--row-pad) + var(--row-thumb) + var(--row-gap)); right: 12px; bottom: var(--row-pad);
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px;
+}
+/* カテゴリー名の長い「保護猫・シェルター」は、幅の狭い画面でカテゴリー表示と元動画リンクが2行になるため、下の余白を広げる */
+@media (max-width: 389px) {
+  .video-row[data-category="保護猫・シェルター"] .row-body { padding-bottom: 60px; }
 }
 .more-button { display: flex; width: fit-content; margin: 4px auto 60px; }
 #list-empty p { margin: 0 0 12px; }
