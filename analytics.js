@@ -179,7 +179,7 @@
     panel.innerHTML = `
       <div class="consent-inner">
         <p class="consent-title" id="consent-title">アクセス解析の設定</p>
-        <p class="consent-text">CAT POVでは、サイトの改善を目的としてGoogle Analyticsによるアクセス解析を利用しています。許可した場合のみ、訪問状況や動画の利用状況を計測します。</p>
+        <p class="consent-text">CAT POV Libraryでは、サイトの改善を目的としてGoogle Analyticsによるアクセス解析を利用しています。許可した場合のみ、訪問状況や動画の利用状況を計測します。</p>
         <p class="consent-more">どちらを選んでも、動画の検索や再生などはこれまでどおり使えます。設定はフッターの「アクセス解析の設定」からいつでも変更できます。<a href="./privacy.html#analytics">くわしくはプライバシーポリシー</a></p>
         <p class="consent-status" aria-live="polite"></p>
         <div class="consent-actions">

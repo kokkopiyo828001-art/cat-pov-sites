@@ -1,6 +1,8 @@
 # CAT POV 開発ルール
 
-猫POV動画ギャラリー「CAT POV」の静的サイト（HTML / CSS / JavaScript）。GitHub Pagesで公開する。
+猫目線動画のライブラリー「CAT POV Library — 猫目線動画まとめ」（略称：CAT POV）の静的サイト（HTML / CSS / JavaScript）。GitHub Pagesで公開する。
+
+- サイト名を表示する箇所（`<title>`・`meta description`・ロゴ・フッター・案内ページの冒頭）では正式名称を使う。表記のルールは README.md の「サイト名の表記」を参照。
 
 - リモート：`origin` = https://github.com/kokkopiyo828001-art/cat-pov-sites.git （ブランチ `main`）
 - 公開設定：Settings → Pages → Deploy from a branch → `main` → `/(root)`

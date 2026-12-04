@@ -80,7 +80,6 @@ body.modal-open { overflow: hidden; }
 
 /* マスクアイコン共通 */
 .paw-icon,
-.header-caption::before,
 #total-count::before,
 .discover .category-title::before,
 .discover-tools .see-all::before,
@@ -99,24 +98,21 @@ body.modal-open { overflow: hidden; }
 
 /* ---------- ヘッダー ---------- */
 .site-header { background: var(--cream); }
-.header-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0 4px; }
+/* サイト名が長いため、案内ページで「トップへ戻る」が横に収まらない幅では、ボタンを次の行（右寄せ）に送る */
+.header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0 4px; }
 .brand {
-  display: flex; align-items: center; gap: 12px;
+  display: flex; flex: none; align-items: center; gap: 12px;
   text-decoration: none;
   font-family: var(--font-round); font-size: 27px; font-weight: 900; letter-spacing: .04em; line-height: 1;
 }
 .brand > span { font-family: var(--font-logo); }
 .brand b { color: var(--tabby); }
-.brand small { display: block; margin-top: 8px; font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--muted); }
+/* サイト名「CAT POV Library」の下に、サブタイトル「猫目線動画まとめ」とキャッチコピーを順に表示する */
+.brand-sub { display: block; margin-top: 7px; font-family: var(--font-round); font-size: 14px; font-weight: 800; letter-spacing: .1em; color: var(--ink-soft); }
+.brand small { display: block; margin-top: 5px; font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--muted); }
 .brand-mark { flex: none; width: 54px; height: 54px; transition: transform .3s ease; }
 .brand:hover .brand-mark { transform: rotate(-8deg); }
 .brand-eyes { transform-box: fill-box; transform-origin: center; animation: blink 5.6s infinite; }
-.header-caption {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 6px 13px; border: 2px solid var(--line); border-radius: 999px; background: var(--paper);
-  font-size: 12px; font-weight: 700; color: var(--ink-soft);
-}
-.header-caption::before { width: 16px; height: 16px; background: var(--tabby); -webkit-mask-image: var(--icon-camera); mask-image: var(--icon-camera); }
 
 /* ---------- 検索欄（上に茶トラが寝ています） ---------- */
 .toolbar { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 64px 0 6px; }
@@ -573,7 +569,7 @@ body.modal-open { overflow: hidden; }
 body.modal-open .consent-panel { display: none; }
 
 /* ---------- 案内ページ（about / copyright / privacy / removal） ---------- */
-.page-back { margin-top: 0; text-decoration: none; }
+.page-back { margin-top: 0; margin-left: auto; text-decoration: none; }
 a.back-button { text-decoration: none; }
 .page-main { max-width: 820px; padding: 26px 0 56px; }
 .page-card {
@@ -638,7 +634,6 @@ a.back-button { text-decoration: none; }
 @media (max-width: 600px) {
   .container { width: min(100% - 24px, 1120px); }
   .header-inner { padding: 14px 0 2px; }
-  .header-caption { display: none; }
   .brand { font-size: 23px; gap: 10px; }
   .brand-mark { width: 46px; height: 46px; }
   .toolbar { padding-top: 54px; }
