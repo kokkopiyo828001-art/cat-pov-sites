@@ -15,12 +15,13 @@
 - `analytics.js`：アクセス解析（Google Analytics 4）の同意管理とイベント送信。全ページで読み込みます。利用者が許可した場合だけ計測します（下の「アクセス解析」参照）
 - `videos.json`：動画情報（編集するのは主にここ）
 - `about.html`・`copyright.html`・`privacy.html`・`removal.html`：案内ページ（このサイトについて／掲載・著作権について／プライバシーポリシー／削除・修正依頼）。フッターから移動できます。機能や外部サービスとの通信を変えたときは `privacy.html` も更新してください。
-- `assets/`：SNS共有用の画像。`neeekowithcamera.jpg` はサイト運営者が用意した手描きの猫イラスト（元画像。上書きしない）、`ogp-cat-pov-library.png` はそれを使ったOGP画像（下の「SNS共有（OGP）」参照）
+- `assets/`：SNS共有用の画像。`ogp-cat-pov-library.png` はOGP画像（下の「SNS共有（OGP）」参照）。`neeekowithcamera.jpg` はサイト運営者が用意した手描きの猫イラストのモノクロ版（最初のOGP画像の元画像。上書きしない）
 
 ## SNS共有（OGP・Xカード）
 - 全5ページの `<head>` に、`canonical`・Open Graph（`og:`）・Xカード（`twitter:`）のタグを直接書いています（JavaScriptでは挿入しません）。
 - 画像は全ページ共通で `assets/ogp-cat-pov-library.png`（1200×630px・PNG）。`og:image` は `https://kokkopiyo828001-art.github.io/cat-pov-sites/assets/ogp-cat-pov-library.png` の絶対URLで指定しています。
-- 画像の構成：背景はサイトのクリーム色（`#fff8ee`）、左に手描きの猫イラスト（`assets/neeekowithcamera.jpg` の白い余白だけを詰め、縦横比を保って縮小。線や形は変えていない）、右に「CAT POV Library」「猫目線動画まとめ」「猫の目線で世界をのぞこう」。
+- 画像の構成：背景はサイトのクリーム色、左に色を塗った手描きの猫イラスト（首元にカメラ）、右に「CAT POV Library」「猫目線動画まとめ」「猫の目線で世界をのぞこう」。
+- 現在の画像は、サイト運営者が用意した色付き版の完成画像（1424×748）を、縦横比を保ったまま 1200×630 に縮小したもの（2026年12月4日に差し替え。それまではモノクロ版 `neeekowithcamera.jpg` から作った画像）。
 - トップページの `og:title` はサイト名、案内ページは各ページの `<title>` と同じ。`og:description` は、トップページはSNS向けの紹介文、案内ページは `meta description` と同じ。サイト名や紹介文を変えたときは、5ページのOGPタグも合わせて直してください。
 - 画像を差し替えたときは、SNS側に古い画像が残ることがあります（各サービスのキャッシュ）。ファイル名を変えるか、各サービスのプレビュー確認ツールで再取得してください。
 - 動画の共有URL（`#list?...` などのハッシュ付き）でも、SNSには共通の画像とトップページの情報が表示されます。
