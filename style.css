@@ -110,9 +110,7 @@ body.modal-open { overflow: hidden; }
 /* サイト名「CAT POV Library」の下に、サブタイトル「猫目線動画まとめ」とキャッチコピーを順に表示する */
 .brand-sub { display: block; margin-top: 7px; font-family: var(--font-round); font-size: 14px; font-weight: 800; letter-spacing: .1em; color: var(--ink-soft); }
 .brand small { display: block; margin-top: 5px; font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--muted); }
-.brand-mark { flex: none; width: 54px; height: 54px; transition: transform .3s ease; }
-.brand:hover .brand-mark { transform: rotate(-8deg); }
-.brand-eyes { transform-box: fill-box; transform-origin: center; animation: blink 5.6s infinite; }
+.brand-mark { display: block; flex: none; height: 71px; width: auto; }
 
 /* ---------- 検索欄（上に茶トラが寝ています） ---------- */
 .toolbar { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 64px 0 6px; }
@@ -620,7 +618,6 @@ a.back-button { text-decoration: none; }
 .footer-nav a:focus-visible, .page-nav a:focus-visible, .page-card a:focus-visible { outline: 3px solid var(--tabby); outline-offset: 3px; border-radius: 4px; }
 
 /* ---------- アニメーション ---------- */
-@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
 @keyframes tail-sway { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(6deg); } }
 @keyframes zzz { 0%, 100% { opacity: .35; transform: translateY(2px); } 50% { opacity: 1; transform: translateY(-2px); } }
 
@@ -635,7 +632,7 @@ a.back-button { text-decoration: none; }
   .container { width: min(100% - 24px, 1120px); }
   .header-inner { padding: 14px 0 2px; }
   .brand { font-size: 23px; gap: 10px; }
-  .brand-mark { width: 46px; height: 46px; }
+  .brand-mark { height: 50px; }
   .toolbar { padding-top: 54px; }
   .search-wrap { min-height: 52px; padding: 0 16px; }
   .search-cat { right: 22px; width: 96px; bottom: calc(100% - 2px); }
