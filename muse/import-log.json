@@ -196,5 +196,26 @@
         "title": "【保護猫】元野良のハチワレ猫が勇気を出して冒険！限界まで頑張りました。（保護猫カフェキャットスペース）中崎町A timid chimera cat's first adventure"
       }
     ]
+  },
+  {
+    "date": "2026-12-09",
+    "source": "cat-pov-approved.json",
+    "added": [
+      {
+        "id": 63,
+        "url": "https://www.youtube.com/watch?v=P8bd6dTcbd0",
+        "title": "POV \"Kittycam\" Reveals These Stray Cats Prey on More Than Birds | National Geographic"
+      },
+      {
+        "id": 64,
+        "url": "https://www.youtube.com/watch?v=KcuvTNi79Ko",
+        "title": "【大分市の保護ネコカフェ】かぎのしっぽ SAKURAZAKA café"
+      },
+      {
+        "id": 65,
+        "url": "https://www.youtube.com/watch?v=nHPaYZSbZBU",
+        "title": "Cat steals from old people in the street"
+      }
+    ]
   }
 ]
