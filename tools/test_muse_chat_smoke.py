@@ -1,11 +1,27 @@
 import unittest
 
 from tools.muse_chat_smoke import (
+    NEW_CHAT_NAME,
     VideoIdentity,
     extract_video_identity,
+    is_confirmed_cat_pov,
     json_objects_in,
     latest_object_with_fields,
 )
+
+
+class NewTestConversationControlTests(unittest.TestCase):
+    def test_matches_muse_side_chat_button_without_matching_existing_chat_titles(self):
+        self.assertRegex("新しいサイドチャット", NEW_CHAT_NAME)
+        self.assertRegex("New side chat", NEW_CHAT_NAME)
+        self.assertNotRegex("一人称視点の猫動画を30件収集", NEW_CHAT_NAME)
+
+
+class CatPovResultTests(unittest.TestCase):
+    def test_only_confirmed_camera_mounting_passes_the_content_check(self):
+        self.assertTrue(is_confirmed_cat_pov("yes"))
+        self.assertFalse(is_confirmed_cat_pov("no"))
+        self.assertFalse(is_confirmed_cat_pov("unknown"))
 
 
 class ExtractVideoIdentityTests(unittest.TestCase):

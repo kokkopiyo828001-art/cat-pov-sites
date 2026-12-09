@@ -20,8 +20,10 @@ from urllib.parse import parse_qs, urlsplit
 
 MUSE_URL = "https://muse.ai/"
 NEW_CHAT_NAME = re.compile(
-    r"(new\s+(chat|conversation|message)|start\s+(a\s+)?(new\s+)?"
-    r"(chat|conversation)|compose|新しい(会話|チャット)|新規(会話|チャット))",
+    r"(new\s+(side\s+)?chat|new\s+(conversation|message|task|goal)|"
+    r"start\s+(a\s+)?(new\s+)?"
+    r"(chat|conversation|task|goal)|compose|新しい(会話|チャット)|"
+    r"新しいサイドチャット|新規(会話|チャット))",
     re.IGNORECASE,
 )
 COMPOSER_NAME = re.compile(
@@ -123,6 +125,70 @@ def login_gate_is_visible(page: Any) -> bool:
     )
 
 
+def has_new_chat_control(page: Any) -> bool:
+    for role in ("button", "link"):
+        controls = page.get_by_role(role, name=NEW_CHAT_NAME)
+        for index in range(controls.count()):
+            control = controls.nth(index)
+            if control.is_visible() and control.is_enabled():
+                return True
+    return False
+
+
+def visible_new_chat_labels(page: Any) -> list[str]:
+    labels: list[str] = []
+    buttons = page.get_by_role("button")
+    for index in range(buttons.count()):
+        button = buttons.nth(index)
+        if not button.is_visible():
+            continue
+        label = " ".join(
+            value.strip()
+            for value in (
+                button.get_attribute("aria-label") or "",
+                button.get_attribute("title") or "",
+                button.inner_text(timeout=1_000) or "",
+            )
+            if value and value.strip()
+        )
+        if label and NEW_CHAT_NAME.search(label) and label not in labels:
+            labels.append(label[:100])
+        if len(labels) >= 30:
+            break
+    return labels
+
+
+def wait_for_muse_ready(page: Any, timeout_seconds: int = 60) -> bool:
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        if login_gate_is_visible(page):
+            return False
+        if has_new_chat_control(page):
+            return True
+        page.wait_for_timeout(500)
+    raise SmokeTestFailure(
+        "Museを開く",
+        "Museのログイン画面または新しい会話の操作が表示されませんでした。"
+        f" title={page.title()!r}, url={page.url!r}, "
+        f"new_chat_controls={visible_new_chat_labels(page)!r}",
+    )
+
+
+def wait_for_initial_login(page: Any, timeout_seconds: int = 300) -> None:
+    print(
+        "開いたMuseブラウザーでログインしてください。"
+        "ログインが完了するとテストを自動で続行します。"
+    )
+    deadline = time.monotonic() + timeout_seconds
+    while login_gate_is_visible(page) and time.monotonic() < deadline:
+        page.wait_for_timeout(1_000)
+    if login_gate_is_visible(page):
+        raise SmokeTestFailure(
+            "初回ログイン",
+            "5分以内にログイン画面が閉じませんでした。",
+        )
+
+
 def find_composer(page: Any) -> Any | None:
     textboxes = page.get_by_role("textbox")
     labeled: list[Any] = []
@@ -180,8 +246,10 @@ def start_new_test_conversation(page: Any) -> None:
                 return
     raise SmokeTestFailure(
         "テスト会話の作成",
-        "「New chat／新しい会話」操作が見つかりません。通常の会話は選択せず、"
-        "Museの画面表示と言語設定を確認してください。",
+        "「New chat／新しいサイドチャット」操作が見つかりません。"
+        "通常の会話は選択せず、"
+        "Museの画面表示と言語設定を確認してください。"
+        f" 現在のページ: {page.url}",
     )
 
 
@@ -245,8 +313,9 @@ def send_prompt(page: Any, prompt: str) -> None:
 
 def first_prompt() -> str:
     return (
-        "この会話は1件だけの自動テストです。猫にカメラを装着して撮影した、"
-        "公開されている猫目線（cat POV）の動画を1件だけ探してください。"
+        "この会話は1件だけの自動テストです。猫にカメラを物理的に装着し、"
+        "猫の視点で撮影した公開動画を1件だけ探してください。人が猫を撮影する"
+        "紹介映像や施設案内は対象外です。"
         "タイトルと元動画URLを、説明文を付けずにJSONオブジェクトで返してください。"
         "キーは title と url にしてください。URLは動画そのもののYouTubeまたは"
         "TikTokのHTTPSページにしてください。推測でURLを作らないでください。"
@@ -258,11 +327,17 @@ def second_prompt(url: str) -> str:
         "先ほどの動画について確認してください。\n"
         f"元動画URL: {url}\n"
         "猫にカメラを装着した撮影か、確認できる根拠があるかを答えてください。"
-        "動画や信頼できる説明から確認できない場合は推測せず unknown としてください。"
+        "yesは装着を示す明確な根拠がある場合だけ、noは人が撮影している等の"
+        "別の撮影方法を確認できる場合だけにしてください。記載が見つからないだけ"
+        "なら推測せず unknown としてください。"
         "説明文を付けず、JSONオブジェクトで返してください。キーは title、url、"
         "camera_mounting（yes / no / unknown のいずれか）、evidence にしてください。"
         "urlは同じ動画の元動画URLを含めてください。"
     )
+
+
+def is_confirmed_cat_pov(camera_mounting: str) -> bool:
+    return camera_mounting.strip().lower() == "yes"
 
 
 def report_failure(stage: str, message: str) -> int:
@@ -283,8 +358,6 @@ def run() -> int:
         raise
 
     stage = "ブラウザー起動"
-    context = None
-    cleanup_attempted = False
     try:
         with playwright_api.sync_playwright() as playwright:
             context = playwright.chromium.launch_persistent_context(
@@ -296,20 +369,9 @@ def run() -> int:
             page.goto(MUSE_URL, wait_until="domcontentloaded", timeout=60_000)
 
             stage = "初回ログイン"
-            if login_gate_is_visible(page):
-                print(
-                    "開いた専用ブラウザーでMuseにログインしてください。"
-                    "ログイン後、会話一覧またはMuseの画面が表示されたら、"
-                    "このPowerShellに戻ってEnterを押してください。"
-                )
-                input("ログイン待ち: ")
-                page = context.pages[-1] if context.pages else page
-                page.wait_for_timeout(1_000)
-                if login_gate_is_visible(page):
-                    raise SmokeTestFailure(
-                        stage,
-                        "ログイン画面のままです。ログイン完了後にEnterを押してください。",
-                    )
+            login_required = not wait_for_muse_ready(page)
+            if login_required:
+                wait_for_initial_login(page)
 
             stage = "テスト会話の作成"
             start_new_test_conversation(page)
@@ -358,11 +420,13 @@ def run() -> int:
                     "camera_mounting が yes / no / unknown のいずれでもありません。",
                 )
             evidence = second["evidence"].strip()
-
-            stage = "ブラウザー終了"
-            cleanup_attempted = True
-            context.close()
-            context = None
+            if not is_confirmed_cat_pov(status):
+                return report_failure(
+                    "猫目線動画の条件確認",
+                    f"Museが選んだ動画は猫への装着撮影を確認できませんでした。"
+                    f" 判定: {status_labels[status]} / タイトル: {title} / "
+                    f"元動画URL: {first_url} / 同一動画ID: 一致 / 根拠: {evidence}",
+                )
 
             print("\nMuse自動テスト成功")
             print(f"タイトル: {title}")
@@ -382,12 +446,6 @@ def run() -> int:
         return report_failure(stage, str(exc))
     except (EOFError, KeyboardInterrupt):
         return report_failure(stage, "ユーザー操作により中断されました。")
-    finally:
-        if context is not None and not cleanup_attempted:
-            try:
-                context.close()
-            except playwright_api.Error as exc:
-                print(f"\nブラウザー終了時の追加エラー: {exc}")
 
 
 if __name__ == "__main__":
